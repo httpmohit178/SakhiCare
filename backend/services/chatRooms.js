@@ -8,17 +8,17 @@ const ROOM_POLICIES = {
   },
   "room-women": {
     roomId: "room-women",
-    name: "Women-Only Sanctuary",
+    name: "Women's private room",
     access: "women",
-    badge: "Women Only",
-    description: "Verified private space strictly for women (cycles, maternity, peer support). Men cannot enter or read."
+    badge: "Women’s track",
+    description: "A private room for women to discuss everyday wellness, cycles, maternity, and peer support."
   },
   "room-men": {
     roomId: "room-men",
-    name: "Men-Only Brotherhood",
+    name: "Men's private room",
     access: "men",
-    badge: "Men Only",
-    description: "Verified private space strictly for men (heart health, stress, fitness, open talk). Women cannot enter or read."
+    badge: "Men’s track",
+    description: "A private room for men to discuss heart health, stress, movement, and everyday wellness."
   },
   "room-parents": {
     roomId: "room-parents",
@@ -41,7 +41,7 @@ function checkRoomAccess(roomId, user, { requireWrite = false } = {}) {
         ok: false,
         status: 401,
         code: "AUTH_REQUIRED",
-        reason: "Please sign in with a Women profile to enter the Women-Only Sanctuary."
+        reason: "Please sign in with a Women profile to enter this private room."
       };
     }
     if (user.gender !== "women") {
@@ -49,7 +49,7 @@ function checkRoomAccess(roomId, user, { requireWrite = false } = {}) {
         ok: false,
         status: 403,
         code: "WOMEN_ONLY",
-        reason: "Access blocked: Women-Only Sanctuary is restricted exclusively to Women accounts."
+        reason: "This private room is available to Women track accounts."
       };
     }
   }
@@ -60,7 +60,7 @@ function checkRoomAccess(roomId, user, { requireWrite = false } = {}) {
         ok: false,
         status: 401,
         code: "AUTH_REQUIRED",
-        reason: "Please sign in with a Men profile to enter the Men-Only Brotherhood."
+        reason: "Please sign in with a Men profile to enter this private room."
       };
     }
     if (user.gender !== "men") {
@@ -68,7 +68,7 @@ function checkRoomAccess(roomId, user, { requireWrite = false } = {}) {
         ok: false,
         status: 403,
         code: "MEN_ONLY",
-        reason: "Access blocked: Men-Only Brotherhood is restricted exclusively to Men accounts."
+        reason: "This private room is available to Men track accounts."
       };
     }
   }
@@ -121,7 +121,7 @@ function createChatStore() {
         author: "Kavita Didi",
         role: "facilitator",
         gender: "women",
-        text: "Women-Only Sanctuary: Strictly verified for Women profiles. Feel safe sharing period, maternal, or health questions.",
+        text: "Welcome to the women's private room. Share everyday wellness questions and support with people on your track.",
         time: "09:20 AM"
       }
     ],
@@ -133,7 +133,7 @@ function createChatStore() {
         author: "Arjun Verma",
         role: "member",
         gender: "men",
-        text: "Men-Only Brotherhood: Safe space for men to talk openly about BP/sugar checks, fitness, stress, and sleep.",
+        text: "Welcome to the men's private room. Talk about movement, stress, sleep, and everyday health with people on your track.",
         time: "09:22 AM"
       }
     ],

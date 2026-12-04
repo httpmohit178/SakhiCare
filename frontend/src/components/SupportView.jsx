@@ -36,8 +36,6 @@ const SYMPTOM_OPTIONS = {
   ]
 };
 
-const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
-
 function distanceBetweenKm(lat1, lon1, lat2, lon2) {
   const radians = (degrees) => (degrees * Math.PI) / 180;
   const dLat = radians(lat2 - lat1);
@@ -161,6 +159,11 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
   });
 
   const findNearbyClinics = () => {
+    if (!window.isSecureContext) {
+      setLocationStatus("error");
+      setLocationMessage("Your browser blocks location on this connection. Open the app through its HTTPS link (or localhost) and allow location access, then retry.");
+      return;
+    }
     if (!navigator.geolocation) {
       setLocationStatus("error");
       setLocationMessage("Location isn’t supported by this browser. You can still browse the sample directory below.");
@@ -172,18 +175,11 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
       const center = { lat: coords.latitude, lon: coords.longitude };
       setUserLocation(center);
       setLocationMessage(`Searching OpenStreetMap for healthcare providers within ${searchRadiusKm} km…`);
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 25000);
-      const query = `[out:json][timeout:20];(nwr[amenity~"^(clinic|hospital|doctors)$"](around:${searchRadiusKm * 1000},${center.lat},${center.lon});nwr[healthcare~"^(clinic|hospital|doctor|centre|center|health_post)$"](around:${searchRadiusKm * 1000},${center.lat},${center.lon}););out center tags;`;
       try {
-        const response = await fetch(OVERPASS_URL, {
+        const payload = await apiRequest("/api/nearby-clinics", {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-          body: new URLSearchParams({ data: query }),
-          signal: controller.signal
+          body: JSON.stringify({ lat: center.lat, lon: center.lon, radiusKm: searchRadiusKm })
         });
-        if (!response.ok) throw new Error(`Map data service returned ${response.status}.`);
-        const payload = await response.json();
         const results = (payload.elements || []).map((element) => mapNearbyClinic(element, center)).filter((clinic) => clinic && clinic.distanceKm <= searchRadiusKm)
           .sort((a, b) => a.distanceKm - b.distanceKm);
         setNearbyClinics(results);
@@ -194,11 +190,7 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
           : `No mapped healthcare providers were found within ${searchRadiusKm} km. Try the sample directory or search a wider area on OpenStreetMap.`);
       } catch (error) {
         setLocationStatus("error");
-        setLocationMessage(error.name === "AbortError"
-          ? "The nearby search took too long. Try again in a moment or browse the sample directory."
-          : "Nearby map data is temporarily unavailable. You can still browse the sample directory below.");
-      } finally {
-        clearTimeout(timeout);
+        setLocationMessage(`${error.message || "Nearby search failed."} Your location is not saved by MitraWell; sample listings remain below.`);
       }
     }, (error) => {
       setLocationStatus("error");
@@ -518,7 +510,7 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
                 </button>
               </div>
             </div>
-            <p className="location-privacy"><Lock size={13} /> Your browser asks before sharing your location. Coordinates are used for this search and map only, are not saved by SakhiCare, and are sent to OpenStreetMap to find and display nearby listings.</p>
+            <p className="location-privacy"><Lock size={13} /> Your browser asks before sharing your location. MitraWell does not save it; coordinates go to our nearby-search API and OpenStreetMap to find and display listings.</p>
             {locationMessage && <div className={`location-status ${locationStatus}`} role="status">{locationStatus === "loading" && <span className="location-pulse" />}{locationMessage}</div>}
 
             {locationStatus === "ready" && filteredNearbyClinics.length > 0 && userLocation && (

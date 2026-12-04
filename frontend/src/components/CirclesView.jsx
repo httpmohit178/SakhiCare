@@ -26,8 +26,8 @@ import UserAvatar from "./UserAvatar";
 const ROOM_META = [
   { id: "room-general", label: "Community Lounge", badge: "Women & Men", access: "all" },
   { id: "room-parents", label: "Family & Partners", badge: "Women & Men", access: "all" },
-  { id: "room-women", label: "Women-Only Sanctuary", badge: "Women Only 🔒", access: "women" },
-  { id: "room-men", label: "Men-Only Brotherhood", badge: "Men Only 🔒", access: "men" }
+  { id: "room-women", label: "Women's private room", badge: "Women’s track 🔒", access: "women" },
+  { id: "room-men", label: "Men's private room", badge: "Men’s track 🔒", access: "men" }
 ];
 
 function initials(name = "") {
@@ -651,8 +651,8 @@ export default function CirclesView({ state, setState, onOpenAuth, showToast }) 
                   How Two Users Communicate Live (Women-Only / Men-Only / Community)
                 </strong>
                 <ul style={{ margin: "0 0 0 1.05rem", padding: 0 }} className="muted">
-                  <li><strong>Women-Only Sanctuary:</strong> Server checks JWT <code>gender === "women"</code> — Men accounts are blocked (403).</li>
-                  <li><strong>Men-Only Brotherhood:</strong> Server checks JWT <code>gender === "men"</code> — Women accounts are blocked (403).</li>
+                  <li><strong>Women's private room:</strong> The server checks the signed-in account's track before returning messages.</li>
+                  <li><strong>Men's private room:</strong> The server checks the signed-in account's track before returning messages.</li>
                   <li><strong>Community Lounge &amp; 1-on-1 DM:</strong> Both Women &amp; Men chat live via WebSockets (Socket.IO).</li>
                   <li><strong>Test in 2 Tabs:</strong> Sign in as <strong>Priya (Women)</strong> here, open Incognito and sign in as <strong>Arjun (Men)</strong>!</li>
                 </ul>
@@ -709,7 +709,7 @@ export default function CirclesView({ state, setState, onOpenAuth, showToast }) 
                   <div className="chat-lock-box">
                     <Shield size={28} color="var(--plum)" />
                     <strong style={{ fontSize: "0.95rem" }}>
-                      {liveRoom === "room-women" ? "Women-Only Sanctuary Locked" : "Men-Only Brotherhood Locked"}
+                      {liveRoom === "room-women" ? "Women's private room" : "Men's private room"}
                     </strong>
                     <p className="muted" style={{ fontSize: "0.83rem", margin: 0 }}>
                       {roomDenied.reason}

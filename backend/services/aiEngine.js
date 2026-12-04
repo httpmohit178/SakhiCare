@@ -276,7 +276,7 @@ const TOPIC_LIBRARY = [
       en: {
         title: "Connecting Through Women's Sakhi Circles & Private Support",
         answer:
-          "You don't have to navigate health questions alone! In SakhiCare, you can join topic-based Women's Circles (New Moms, Cycle Wellness, Nutrition Thali, Self-Help Skills, and Calm Mind), attend local/audio meetups, or submit a completely private question using an alias to a trained female facilitator.",
+          "You don't have to navigate health questions alone! In MitraWell, you can join topic-based women's circles, attend local or audio meetups, or submit a private question using an alias to a trained facilitator.",
         nextSteps: [
           "Visit 'Women's Circles' to join a group and post anonymously if you prefer.",
           "RSVP to upcoming live audio workshops hosted by ANMs and counselors.",
@@ -297,18 +297,19 @@ const TOPIC_LIBRARY = [
   }
 ];
 
+const GROQ_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];
 const AI_BRAND = {
   name: "Arogya AI",
-  provider: "Arogya Cloud Intelligence",
-  defaultModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-  supportedModels: ["gemini-2.5-flash", "gemini-2.0-flash"]
+  provider: "Groq",
+  defaultModel: GROQ_MODELS.includes(process.env.GROQ_MODEL) ? process.env.GROQ_MODEL : GROQ_MODELS[0],
+  supportedModels: GROQ_MODELS
 };
 
 function getAiStatus() {
   return {
     aiName: AI_BRAND.name,
     provider: AI_BRAND.provider,
-    envConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+    envConfigured: Boolean(process.env.GROQ_API_KEY && process.env.GROQ_API_KEY.trim()),
     defaultModel: AI_BRAND.defaultModel,
     supportedModels: AI_BRAND.supportedModels
   };
@@ -324,9 +325,9 @@ function cleanJsonResponse(raw = "") {
   return JSON.parse(unfenced);
 }
 
-async function callLiveLLMIfConfigured({ question, language, apiKey, model, userGender }) {
-  const key = String(apiKey || process.env.GEMINI_API_KEY || "").trim();
-  if (!key) return { data: null, geminiNotice: null };
+async function callLiveLLMIfConfigured({ question, language, model, userGender }) {
+  const key = String(process.env.GROQ_API_KEY || "").trim();
+  if (!key) return { data: null, providerNotice: null };
 
   const selectedModel = AI_BRAND.supportedModels.includes(model) ? model : AI_BRAND.defaultModel;
   const langInfo = SUPPORTED_LANGUAGES[language] || SUPPORTED_LANGUAGES.en;
@@ -347,28 +348,32 @@ async function callLiveLLMIfConfigured({ question, language, apiKey, model, user
   ].join(" ");
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      selectedModel
-    )}:generateContent?key=${encodeURIComponent(key)}`;
-    const res = await fetch(endpoint, {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `${systemInstruction}\n\nUser question: ${question}` }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.35 }
-      })
+        model: selectedModel,
+        messages: [
+          { role: "system", content: `${systemInstruction} Return only valid JSON.` },
+          { role: "user", content: question }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.35,
+        max_tokens: 800
+      }),
+      signal: AbortSignal.timeout(20000)
     });
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => ({}));
-      const reason = errBody?.error?.message || `Cloud AI HTTP ${res.status}`;
-      return { data: null, geminiNotice: `Cloud AI unavailable (${reason}) — switched to Safe Offline Knowledge Engine.` };
+      const reason = errBody?.error?.message || `Groq HTTP ${res.status}`;
+      return { data: null, providerNotice: `Groq unavailable (${reason}) — switched to the built-in educational engine.` };
     }
 
     const payload = await res.json();
-    const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = payload?.choices?.[0]?.message?.content;
     if (!text) {
-      return { data: null, geminiNotice: "Cloud AI returned an empty response — switched to Safe Offline Knowledge Engine." };
+      return { data: null, providerNotice: "Groq returned an empty response — switched to the built-in educational engine." };
     }
 
     const parsed = cleanJsonResponse(text);
@@ -380,19 +385,19 @@ async function callLiveLLMIfConfigured({ question, language, apiKey, model, user
           nextSteps: Array.isArray(parsed.nextSteps) ? parsed.nextSteps.slice(0, 3) : [],
           modelUsed: selectedModel
         },
-        geminiNotice: null
+        providerNotice: null
       };
     }
-    return { data: null, geminiNotice: "Unexpected Cloud AI format — switched to Safe Offline Knowledge Engine." };
+    return { data: null, providerNotice: "Unexpected Groq response format — switched to the built-in educational engine." };
   } catch (err) {
     return {
       data: null,
-      geminiNotice: `Could not reach Cloud AI (${err.message}) — switched to Safe Offline Knowledge Engine.`
+      providerNotice: `Could not reach Groq (${err.message}) — switched to the built-in educational engine.`
     };
   }
 }
 
-async function explainHealthTopic({ question, language = "en", apiKey = "", model = "", userGender = "" }) {
+async function explainHealthTopic({ question, language = "en", model = "", userGender = "" }) {
   const cleanQuestion = String(question || "").trim();
   const lang = SUPPORTED_LANGUAGES[language] ? language : "en";
   const disclaimer = DISCLAIMERS[lang] || DISCLAIMERS.en;
@@ -448,17 +453,16 @@ async function explainHealthTopic({ question, language = "en", apiKey = "", mode
     };
   }
 
-  const { data: live, geminiNotice } = await callLiveLLMIfConfigured({
+  const { data: live, providerNotice } = await callLiveLLMIfConfigured({
     question: cleanQuestion,
     language: lang,
-    apiKey,
     model,
     userGender
   });
   if (live) {
     return {
       aiName: AI_BRAND.name,
-      provider: `Cloud AI (${live.modelUsed})`,
+      provider: `Groq (${live.modelUsed})`,
       mode: "educational",
       language: lang,
       title: live.title,
@@ -489,7 +493,7 @@ async function explainHealthTopic({ question, language = "en", apiKey = "", mode
       safetyTriggered: false,
       recommendClinic: false,
       recommendFacilitator: false,
-      geminiNotice,
+      providerNotice,
       engine: "local-educational"
     };
   }
@@ -498,7 +502,7 @@ async function explainHealthTopic({ question, language = "en", apiKey = "", mode
     en: {
       title: `How ${AI_BRAND.name} Can Help You Learn`,
       answer:
-        "I can explain menstrual hygiene, pregnancy & ANC checkups, anemia & everyday nutrition, or men's heart/BP & stress care in simple words. Add your Google Gemini API key (in backend .env or the Gemini settings box) for open-ended AI answers, or message a trained facilitator privately.",
+        "I can explain menstrual hygiene, pregnancy & ANC checkups, anemia & everyday nutrition, or men's heart/BP & stress care in simple words. Add a Groq API key to the backend environment for open-ended AI answers, or message a trained facilitator privately.",
       nextSteps: [
         "Try asking: 'How can I boost iron in everyday food?'",
         "Try asking: 'How can men protect heart health after 25?'",
@@ -508,7 +512,7 @@ async function explainHealthTopic({ question, language = "en", apiKey = "", mode
     hi: {
       title: "सखीकेयर आपकी इस तरह मदद कर सकता है",
       answer:
-        "मैं सरल भाषा में मासिक धर्म स्वच्छता, गर्भावस्था और ANC जांच, खून की कमी से बचने का पोषण, और पुरुषों के हृदय व तनाव स्वास्थ्य की जानकारी समझा सकती हूँ। ओपन सवालों के लिए Google Gemini API कुंजी जोड़ें या प्रशिक्षित फैसिलिटेटर को निजी सवाल भेजें।",
+        "मैं सरल भाषा में मासिक धर्म स्वच्छता, गर्भावस्था और ANC जांच, खून की कमी से बचने का पोषण, और पुरुषों के हृदय व तनाव स्वास्थ्य की जानकारी समझा सकती हूँ। ओपन सवालों के लिए backend में Groq API कुंजी जोड़ें या प्रशिक्षित फैसिलिटेटर को निजी सवाल भेजें।",
       nextSteps: [
         "पूछें: 'भोजन से आयरन कैसे बढ़ाएं?'",
         "पूछें: 'पुरुष 25 की उम्र के बाद हृदय का ध्यान कैसे रखें?'",
@@ -548,7 +552,7 @@ async function explainHealthTopic({ question, language = "en", apiKey = "", mode
     safetyTriggered: false,
     recommendClinic: false,
     recommendFacilitator: true,
-    geminiNotice,
+    providerNotice,
     engine: "local-educational"
   };
 }

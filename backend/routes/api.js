@@ -71,13 +71,10 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
         return res.status(401).json({ error: "Invalid email or password." });
       }
 
-      let safeUser;
-      if (gender) {
-        safeUser = await repo.updateUserGender(user.userId, gender);
-      } else {
-        const { passwordHash, _id, __v, ...rest } = user;
-        safeUser = rest;
+      if (gender && gender !== user.gender) {
+        return res.status(400).json({ error: `This account is registered for the ${user.gender === "men" ? "Men" : "Women"} track. Use that profile to sign in.` });
       }
+      const { passwordHash, _id, __v, ...safeUser } = user;
 
       const token = signToken({
         userId: safeUser.userId,
@@ -128,12 +125,38 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
     res.json(getAiStatus());
   });
 
+  router.post("/nearby-clinics", async (req, res) => {
+    const lat = Number(req.body?.lat);
+    const lon = Number(req.body?.lon);
+    const radiusKm = Number(req.body?.radiusKm || 5);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+      return res.status(400).json({ error: "A valid latitude and longitude are required." });
+    }
+    if (![3, 5, 10].includes(radiusKm)) return res.status(400).json({ error: "Radius must be 3, 5, or 10 km." });
+    const query = `[out:json][timeout:20];(nwr[amenity~"^(clinic|hospital|doctors)$"](around:${radiusKm * 1000},${lat},${lon});nwr[healthcare~"^(clinic|hospital|doctor|centre|center|health_post)$"](around:${radiusKm * 1000},${lat},${lon}););out center tags;`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    try {
+      const upstream = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "MitraWell student wellness project" },
+        body: new URLSearchParams({ data: query }),
+        signal: controller.signal
+      });
+      if (!upstream.ok) return res.status(503).json({ error: `OpenStreetMap search is temporarily unavailable (${upstream.status}). Please retry shortly.` });
+      res.json(await upstream.json());
+    } catch (error) {
+      res.status(503).json({ error: error.name === "AbortError" ? "Nearby search timed out. Please retry." : "Could not reach the OpenStreetMap search service. Please retry." });
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+
   router.post("/ai-explain", async (req, res, next) => {
     try {
       const result = await explainHealthTopic({
         question: req.body?.question,
         language: req.body?.language,
-        apiKey: req.body?.apiKey,
         model: req.body?.model,
         userGender: req.body?.userGender || req.user?.gender || ""
       });
@@ -206,7 +229,13 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
   router.get("/friends", requireAuth, async (req, res, next) => {
     try {
       const friendsState = await repo.getFriendsState(req.user.userId);
-      res.json(friendsState);
+      const relationships = friendsState.relationships.filter((relation) => relation.fromGender === req.user.gender && relation.toGender === req.user.gender);
+      res.json({
+        relationships,
+        friendIds: relationships.filter((relation) => relation.status === "accepted").map((relation) => relation.fromUserId === req.user.userId ? relation.toUserId : relation.fromUserId),
+        incoming: relationships.filter((relation) => relation.status === "pending" && relation.toUserId === req.user.userId),
+        outgoing: relationships.filter((relation) => relation.status === "pending" && relation.fromUserId === req.user.userId)
+      });
     } catch (err) {
       next(err);
     }
@@ -324,7 +353,7 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
         });
       }
       res.json({
-        peers: peers.map((p) => {
+        peers: req.user ? peers.filter((peer) => peer.userId !== req.user.userId && peer.gender === req.user.gender).map((p) => {
           const rel = relMap.get(p.userId) || { friendStatus: "none", requestId: null };
           return {
             ...p,
@@ -332,7 +361,7 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
             friendStatus: rel.friendStatus,
             requestId: rel.requestId
           };
-        })
+        }) : []
       });
     } catch (err) {
       next(err);
@@ -694,7 +723,7 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
 
   router.get("/docs", (_req, res) => {
     res.json({
-      name: "SakhiCare MERN API",
+      name: "MitraWell community API",
       version: "2.2.0",
       auth: "HS256 Bearer JWT + salted scrypt",
       roles: ["member", "facilitator", "admin"],
@@ -704,7 +733,9 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
         "POST /api/auth/login",
         "GET /api/auth/me",
         "GET /api/bootstrap",
+        "GET /api/ai-status",
         "POST /api/ai-explain",
+        "POST /api/nearby-clinics",
         "GET|POST /api/clinics",
         "POST /api/circles/:id/toggle",
         "POST|DELETE /api/posts",

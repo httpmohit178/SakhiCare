@@ -169,7 +169,7 @@ async function createExpressApp(options = {}) {
         socket.emit("dm:denied", {
           peerId,
           code: "FRIEND_REQUIRED",
-          reason: "You must be accepted Friends to unlock 1-on-1 private chat."
+          reason: "You must be accepted same-track friends to unlock private chat."
         });
         return;
       }
@@ -190,7 +190,7 @@ async function createExpressApp(options = {}) {
         socket.emit("dm:denied", {
           peerId,
           code: "FRIEND_REQUIRED",
-          reason: "Send & accept a Friend Request first before chatting 1-on-1."
+          reason: "Send & accept a same-track Friend Request first before chatting 1-on-1."
         });
         return;
       }
@@ -328,7 +328,7 @@ if (require.main === module) {
   createExpressApp({ mongoUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/sakhicare" })
     .then(({ server, repo }) => {
       server.listen(port, () => {
-        console.log(`SakhiCare MERN + Socket.IO server running at http://localhost:${port} (DB mode: ${repo.mode})`);
+        console.log(`MitraWell + Socket.IO server running at http://localhost:${port} (DB mode: ${repo.mode})`);
       });
     })
     .catch((err) => {

@@ -9,3 +9,5 @@ data/
 *.log
 .DS_Store
 tmp/
+/output/
+/SakhiCare_MERN_Interview_Guide.pdf

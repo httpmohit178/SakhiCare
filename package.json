@@ -1,7 +1,7 @@
 {
-  "name": "sakhicare-mern-workspace",
+  "name": "mitrawell-mern-workspace",
   "version": "2.1.0",
-  "description": "SakhiCare MERN Stack Platform organized cleanly into frontend/ (React + Vite) and backend/ (Express + MongoDB/Mongoose)",
+  "description": "MitraWell wellness community built with React, Express, Node.js, MongoDB, and Socket.IO",
   "engines": {
     "node": ">=18.0.0"
   },

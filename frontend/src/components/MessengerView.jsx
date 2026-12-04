@@ -49,17 +49,17 @@ const CHANNELS = [
   },
   {
     id: "room-women",
-    label: "Women-Only Sanctuary",
-    badge: "Women Only 🔒",
+    label: "Women's private room",
+    badge: "Women only · private",
     access: "women",
-    desc: "Strictly verified space for Women accounts only (periods, maternity, peer support)."
+    desc: "A quieter women-only space for cycles, maternity, support, and everyday wellness."
   },
   {
     id: "room-men",
-    label: "Men-Only Brotherhood",
-    badge: "Men Only 🔒",
+    label: "Men's private room",
+    badge: "Men only · private",
     access: "men",
-    desc: "Strictly verified space for Men accounts only (heart, BP, stress, sleep, fitness)."
+    desc: "A private room for men's heart health, sleep, stress, movement, and open conversation."
   }
 ];
 
@@ -596,7 +596,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
           ctx.fillRect(0, 0, 320, 180);
           ctx.fillStyle = "#2dd4bf";
           ctx.font = "bold 18px sans-serif";
-          ctx.fillText("SakhiCare Tele-Care P2P", 44, 96);
+            ctx.fillText("MitraWell · peer call", 44, 96);
         }
         if (typeof canvas.captureStream === "function") {
           return canvas.captureStream(10);
@@ -841,13 +841,13 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
       <div className="card" style={{ marginBottom: "1rem", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.75rem" }}>
         <div>
           <span className="badge badge-sage">
-            <Radio size={12} /> Friend Requests Box · Friend Group Chats · Track-Gated Rooms
+            <Radio size={12} /> SAME-TRACK FRIENDS · COMMUNITY FOR EVERYONE
           </span>
           <h2 className="gradient-display" style={{ marginTop: "0.35rem", marginBottom: "0.15rem" }}>
-            Live Messenger, Friends Inbox &amp; Group Chats
+            Your conversations
           </h2>
           <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-            Manage Friend Requests right in your inbox, launch Friend Group Chats, or chat in Women-Only / Men-Only / Open rooms.
+            Private friend requests connect people on the same track. The Community Lounge is shared by women and men.
           </p>
         </div>
 
@@ -857,14 +857,14 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
             className={`subtab ${viewMode === "messenger" ? "active" : ""}`}
             onClick={() => setViewMode("messenger")}
           >
-            <MessageSquareHeart size={14} /> Messenger {incomingRequests.length > 0 ? `(${incomingRequests.length} Req)` : ""}
+            <MessageSquareHeart size={14} /> Chats {incomingRequests.length > 0 ? `· ${incomingRequests.length} requests` : ""}
           </button>
           <button
             type="button"
             className={`subtab ${viewMode === "split-lab" ? "active" : ""}`}
             onClick={() => setViewMode("split-lab")}
           >
-            <Columns2 size={14} /> 2-User Split Lab
+            <Columns2 size={14} /> Interview demo
           </button>
         </div>
       </div>
@@ -877,15 +877,15 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
                 <Sparkles size={18} color="var(--plum)" /> Live Two-User Friend Request &amp; Room Lab
               </h3>
               <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-                Send a Friend Request from Priya on the left, accept it live in Arjun's pane on the right, and chat in real time!
+                See how same-track friend approval unlocks private Socket.IO chat, while shared Community chat stays open to both tracks.
               </p>
             </div>
             <div className="chip-row" style={{ margin: 0 }}>
               {[
-                ["dm", "1-on-1 Friend Request DM"],
-                ["room-general", "Community Lounge (Both)"],
-                ["room-women", "Women-Only (Blocks Arjun)"],
-                ["room-men", "Men-Only (Blocks Priya)"]
+                ["dm", "Private same-track chat"],
+                ["room-general", "Community Lounge · everyone"],
+                ["room-women", "Women's private room"],
+                ["room-men", "Men's private room"]
               ].map(([id, label]) => (
                 <button
                   key={id}
@@ -901,21 +901,21 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
 
           <div className="split-lab-grid">
             <DualUserPane
-              demoEmail="priya@sakhicare.org"
-              demoGender="women"
-              titleLabel="Priya Sharma (Woman)"
-              badgeClass="badge-plum"
+                demoEmail="arjun@sakhicare.org"
+                demoGender="men"
+                titleLabel="Arjun Verma (Man)"
+                badgeClass="badge-indigo"
               channelOrDm={splitTarget}
-              peerId="user-arjun"
+                peerId="user-rohan"
               showToast={showToast}
             />
             <DualUserPane
-              demoEmail="arjun@sakhicare.org"
+                demoEmail="rohan@sakhicare.org"
               demoGender="men"
-              titleLabel="Arjun Verma (Man)"
+                titleLabel="Rohan Mehta (Man)"
               badgeClass="badge-indigo"
               channelOrDm={splitTarget}
-              peerId="user-priya"
+                peerId="user-arjun"
               showToast={showToast}
             />
           </div>
@@ -927,7 +927,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
             <div className="card-soft" style={{ padding: "0.78rem", background: "var(--surface-solid)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.45rem" }}>
                 <strong style={{ fontSize: "0.82rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                  <UserPlus size={14} color="var(--plum)" /> Friend Requests Box
+                  <UserPlus size={14} color="var(--plum)" /> Friend requests
                 </strong>
                 <span className={`badge ${incomingRequests.length > 0 ? "badge-gold" : ""}`} style={{ fontSize: "0.68rem" }}>
                   {incomingRequests.length} incoming
@@ -1034,7 +1034,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.35rem" }}>
                 <div className="sidebar-group-title" style={{ padding: 0 }}>
-                  Friend Group Chats ({groups.length})
+                  Small groups ({groups.length})
                 </div>
                 <button
                   type="button"
@@ -1085,7 +1085,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
             {/* 1-on-1 Direct Friends List */}
             <div>
               <div className="sidebar-group-title" style={{ paddingLeft: 0 }}>
-                1-on-1 Chat Friends ({acceptedFriends.length})
+                Friends on your track ({acceptedFriends.length})
               </div>
               <div style={{ display: "grid", gap: "0.38rem" }}>
                 {peers.map((p) => {
@@ -1130,7 +1130,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
             {/* Track-Gated Community Rooms */}
             <div>
               <div className="sidebar-group-title" style={{ paddingLeft: 0 }}>
-                Track-Gated Channels
+                Shared and private rooms
               </div>
               <div style={{ display: "grid", gap: "0.38rem" }}>
                 {CHANNELS.map((ch) => {
@@ -1343,7 +1343,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
               <div className="chat-lock-box" style={{ flex: 1, margin: "1.2rem" }}>
                 <Shield size={36} color="var(--plum)" />
                 <h3 style={{ margin: 0 }}>
-                  {activeChannelId === "room-women" ? "Women-Only Sanctuary Locked" : "Men-Only Brotherhood Locked"}
+                  {activeChannelId === "room-women" ? "Women's private room" : "Men's private room"}
                 </h3>
                 <p className="muted" style={{ maxWidth: "430px", margin: 0 }}>{denied.reason}</p>
                 <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", marginTop: "0.4rem" }}>

@@ -4,12 +4,10 @@ import {
   Building2,
   CheckCircle2,
   Cpu,
-  KeyRound,
   MailCheck,
   Mic,
   Send,
   ShieldAlert,
-  Sparkles,
   Type,
   Volume2
 } from "lucide-react";
@@ -59,20 +57,19 @@ export default function AiExplainerView({
   showToast
 }) {
   const [input, setInput] = useState("");
-  const [cloudKey, setCloudKey] = useState(() => sessionStorage.getItem("sakhi_cloud_ai_key") || "");
-  const [selectedModel, setSelectedModel] = useState(aiStatus?.defaultModel || "gemini-2.5-flash");
+  const [selectedModel, setSelectedModel] = useState(aiStatus?.defaultModel || "openai/gpt-oss-20b");
   const [largeText, setLargeText] = useState(false);
   const [loading, setLoading] = useState(false);
   const chatEndRef = useRef(null);
 
-  const isCloudReady = Boolean(aiStatus?.envConfigured || cloudKey.trim());
+  const isCloudReady = Boolean(aiStatus?.envConfigured);
 
   const [messages, setMessages] = useState([
     {
       id: "welcome",
       role: "assistant",
       aiName: "Arogya AI",
-      provider: isCloudReady ? "Arogya Cloud Intelligence" : "Arogya 5-Language Safe Engine",
+      provider: isCloudReady ? "Groq · server-side" : "Arogya 5-Language Safe Engine",
       mode: "educational",
       title: "Hello, I am Arogya AI",
       answer:
@@ -84,6 +81,15 @@ export default function AiExplainerView({
   ]);
 
   const prompts = SAMPLE_PROMPTS[language] || SAMPLE_PROMPTS.en;
+
+  useEffect(() => {
+    if (aiStatus?.defaultModel) setSelectedModel(aiStatus.defaultModel);
+    setMessages((current) => current.map((message) => message.id === "welcome" ? {
+      ...message,
+      provider: aiStatus?.envConfigured ? "Groq · server-side" : "Arogya 5-Language Safe Engine",
+      engine: aiStatus?.envConfigured ? "cloud-live" : "local-educational"
+    } : message));
+  }, [aiStatus?.defaultModel, aiStatus?.envConfigured]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -104,8 +110,7 @@ export default function AiExplainerView({
             question: clean,
             language,
             model: selectedModel,
-            userGender: userGender || "",
-            apiKey: sessionStorage.getItem("sakhi_cloud_ai_key") || ""
+            userGender: userGender || ""
           })
         });
         setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: "assistant", ...resp }]);
@@ -215,7 +220,7 @@ export default function AiExplainerView({
                       : msg.mode === "boundary_redirect"
                       ? "Safety Boundary"
                       : msg.engine === "cloud-live"
-                      ? "Arogya Cloud AI"
+                      ? "Groq AI"
                       : "Arogya Educational"}
                   </span>
                   <button
@@ -234,9 +239,9 @@ export default function AiExplainerView({
                 <h4 style={{ marginBottom: "0.3rem" }}>{msg.title}</h4>
                 <p style={{ marginBottom: "0.5rem" }}>{msg.answer}</p>
 
-                {msg.geminiNotice && (
+                {msg.providerNotice && (
                   <div className="badge badge-gold" style={{ marginBottom: "0.45rem", display: "inline-flex" }}>
-                    {msg.geminiNotice}
+                    {msg.providerNotice}
                   </div>
                 )}
 
@@ -322,15 +327,15 @@ export default function AiExplainerView({
         <div className="card card-accent-top">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.45rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <KeyRound size={17} color="var(--plum)" />
-              <h3 style={{ margin: 0 }}>Arogya Cloud AI Settings</h3>
+              <Cpu size={17} color="var(--plum)" />
+              <h3 style={{ margin: 0 }}>Groq AI Settings</h3>
             </div>
             <span className={`badge ${isCloudReady ? "badge-sage" : "badge-gold"}`}>
-              {aiStatus?.envConfigured ? ".env Connected" : cloudKey.trim() ? "Tab Key Active" : "Offline Engine"}
+              {aiStatus?.envConfigured ? "Server key connected" : "Offline mode"}
             </span>
           </div>
           <p className="muted" style={{ fontSize: "0.85rem" }}>
-            Works 100% offline with our curated 5-language clinical knowledge engine, or connects to Cloud LLM inference via backend <code>.env</code> or a session key:
+            Arogya stays available in offline mode. Add <code>GROQ_API_KEY</code> to the backend environment to enable Groq generated responses. The key never enters the browser.
           </p>
 
           <div className="form-group">
@@ -344,39 +349,15 @@ export default function AiExplainerView({
                 showToast(`Updated Arogya AI profile`);
               }}
             >
-              {(aiStatus?.supportedModels || ["gemini-2.5-flash", "gemini-2.0-flash"]).map((m, idx) => (
+              {(aiStatus?.supportedModels || ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]).map((m, idx) => (
                 <option key={m} value={m}>
-                  {idx === 0 ? "Arogya Fast Clinical Model (Primary)" : "Arogya Standard Balanced Model"}
+                  {idx === 0 ? "GPT-OSS 20B · default" : "GPT-OSS 120B · larger model"}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="cloud-api-input">Browser Session API Key (Optional)</label>
-            <input
-              id="cloud-api-input"
-              type="password"
-              value={cloudKey}
-              onChange={(e) => setCloudKey(e.target.value)}
-              placeholder="Paste Cloud AI API key (tab session only)"
-            />
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => {
-              if (cloudKey.trim()) {
-                sessionStorage.setItem("sakhi_cloud_ai_key", cloudKey.trim());
-                showToast("Arogya Cloud API key saved for this session!");
-              } else {
-                sessionStorage.removeItem("sakhi_cloud_ai_key");
-                showToast("Session key cleared; using built-in Arogya AI.");
-              }
-            }}
-          >
-            <Sparkles size={14} /> Save Session Key
-          </button>
+          {!aiStatus?.envConfigured && <p className="muted" style={{ marginBottom: 0, fontSize: ".8rem" }}>Local: add the key to <code>backend/.env</code>, then restart the API. On Render, add it in the service Environment settings.</p>}
         </div>
 
         <div className="card card-accent-sage">

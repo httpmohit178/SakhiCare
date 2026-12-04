@@ -23,6 +23,16 @@ const SEED_DATA = {
       avatarEmoji: "🏃‍♂️"
     },
     {
+      userId: "user-rohan",
+      name: "Rohan Mehta",
+      email: "rohan@sakhicare.org",
+      passwordHash: hashPassword("SakhiDemo@123"),
+      role: "member",
+      gender: "men",
+      preferredLanguage: "en",
+      avatarEmoji: "🧘‍♂️"
+    },
+    {
       userId: "user-kavita",
       name: "Kavita Didi",
       email: "kavita@sakhicare.org",
@@ -634,7 +644,7 @@ const SEED_DATA = {
       durationLabel: "2 min audio story",
       summary: "Recognizing sudden facial swelling and headache early led to timely clinic care at 8 months.",
       script:
-        "During her eighth month, my sister noticed sudden puffiness around her eyes and a sharp headache. Because we had read the Pregnancy Warning Signs card in SakhiCare, we didn't wait for morning—we went straight to the 24x7 PHC. Early blood pressure care kept both mother and baby healthy.",
+        "During her eighth month, my sister noticed sudden puffiness around her eyes and a sharp headache. Because we had read the Pregnancy Warning Signs card in MitraWell, we didn't wait for morning—we went straight to the 24x7 PHC. Early blood pressure care kept both mother and baby healthy.",
       applauseCount: 54
     }
   ],

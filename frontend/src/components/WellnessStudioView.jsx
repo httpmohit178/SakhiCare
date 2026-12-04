@@ -17,6 +17,51 @@ const MOVEMENT_SESSIONS = [
   { id: "energy-break", type: "Exercise", title: "Low-impact energy break", detail: "No equipment needed. Use a chair or wall for support.", color: "coral", steps: ["March in place", "Chair sit-to-stand", "Wall push-ups", "Calf raises with support"] }
 ];
 
+function getMovementSessions(gender) {
+  const yoga = MOVEMENT_SESSIONS.find((session) => session.id === "yoga-flow");
+  const isMen = gender === "men";
+  return MOVEMENT_SESSIONS.map((session) => session.id !== "yoga-flow" ? session : {
+    ...session,
+    title: isMen ? "Men's mobility yoga" : "Gentle restorative yoga",
+    detail: isMen
+      ? "A mobility-first yoga flow for posture, hips, and a steadier breath."
+      : "A slow, restorative sequence with comfortable options to pause or rest.",
+    steps: isMen
+      ? ["Mountain pose · soften shoulders", "Low lunge · switch sides", "Seated twist · both sides", "Easy forward fold · soften knees"]
+      : ["Mountain pose · find a steady breath", "Cat–cow · move gently", "Supported low lunge · optional", "Resting child's pose · skip if uncomfortable"]
+  });
+}
+
+function YogaMotionGuide({ stepIndex, isMen }) {
+  const arms = [
+    "M80 68 L61 43 L49 24 M80 68 L99 43 L111 24",
+    "M80 68 L54 75 L45 53 M80 68 L106 75 L115 53",
+    "M80 68 L52 49 L37 53 M80 68 L108 49 L123 53",
+    "M80 68 L57 91 L43 102 M80 68 L103 91 L117 102"
+  ];
+  const legs = [
+    "M80 111 L63 148 M80 111 L97 148",
+    "M80 111 L63 148 M80 111 Q102 120 109 96",
+    "M80 111 L52 148 M80 111 L109 148",
+    "M86 98 L64 148 M86 98 L102 148"
+  ];
+  const poseName = ["mountain pose", isMen ? "low lunge" : "cat cow stretch", "seated twist", "forward fold"][stepIndex % 4];
+  return <div className="yoga-motion-guide" role="img" aria-label={`Animated guide: ${poseName}`}>
+    <span className="yoga-motion-label"><Leaf size={13} /> {poseName}</span>
+    <svg className={`yoga-motion-figure pose-${stepIndex % 4}`} viewBox="0 0 160 170" aria-hidden="true">
+      <ellipse cx="80" cy="151" rx="47" ry="7" className="yoga-mat" />
+      <g className="yoga-person">
+        <circle cx="80" cy="37" r="11" className="yoga-head" />
+        <path d={stepIndex === 3 ? "M80 57 Q87 81 86 99" : "M80 57 L80 111"} className="yoga-limb yoga-torso" />
+        <path d={arms[stepIndex % 4]} className="yoga-limb yoga-arms" />
+        <path d={legs[stepIndex % 4]} className="yoga-limb yoga-legs" />
+      </g>
+      <circle cx="25" cy="116" r="3" className="yoga-spark yoga-spark-a" />
+      <circle cx="136" cy="73" r="3" className="yoga-spark yoga-spark-b" />
+    </svg>
+  </div>;
+}
+
 function todayMovement() {
   const today = new Date().toISOString().slice(0, 10);
   try {
@@ -28,6 +73,7 @@ function todayMovement() {
 }
 
 export default function WellnessStudioView({ state, setState, showToast }) {
+  const movementSessions = getMovementSessions(state.user?.gender);
   const [running, setRunning] = useState(false);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(PHASES[0].duration);
@@ -39,13 +85,13 @@ export default function WellnessStudioView({ state, setState, showToast }) {
   const [note, setNote] = useState("");
   const [savingJournal, setSavingJournal] = useState(false);
   const [playingStoryId, setPlayingStoryId] = useState("");
-  const [movementId, setMovementId] = useState(MOVEMENT_SESSIONS[0].id);
+  const [movementId, setMovementId] = useState("yoga-flow");
   const [movementStep, setMovementStep] = useState(0);
   const [movementSeconds, setMovementSeconds] = useState(30);
   const [movementRunning, setMovementRunning] = useState(false);
   const [movementDone, setMovementDone] = useState(false);
   const [movementLog, setMovementLog] = useState(todayMovement);
-  const movement = MOVEMENT_SESSIONS.find((session) => session.id === movementId) || MOVEMENT_SESSIONS[0];
+  const movement = movementSessions.find((session) => session.id === movementId) || movementSessions[0];
 
   const resetMovement = (nextId = movementId) => {
     setMovementRunning(false);
@@ -154,12 +200,13 @@ export default function WellnessStudioView({ state, setState, showToast }) {
           <span className="badge badge-sage">Beginner friendly</span>
         </div>
         <div className="movement-session-list" role="tablist" aria-label="Choose a movement session">
-          {MOVEMENT_SESSIONS.map((session) => <button key={session.id} type="button" role="tab" aria-selected={movementId === session.id} className={`movement-session ${movementId === session.id ? "active" : ""}`} onClick={() => resetMovement(session.id)}><span className={`movement-session-icon ${session.color}`}>{session.type === "Exercise" ? <Dumbbell size={18} /> : <Activity size={18} />}</span><span><strong>{session.title}</strong><small>{session.type} · 2 min</small></span><ChevronRight size={16} /></button>)}
+          {movementSessions.map((session) => <button key={session.id} type="button" role="tab" aria-selected={movementId === session.id} className={`movement-session ${movementId === session.id ? "active" : ""}`} onClick={() => resetMovement(session.id)}><span className={`movement-session-icon ${session.color}`}>{session.type === "Exercise" ? <Dumbbell size={18} /> : <Activity size={18} />}</span><span><strong>{session.title}</strong><small>{session.type} · 2 min</small></span><ChevronRight size={16} /></button>)}
         </div>
         <div className="movement-player">
           <div className="movement-step-count">STEP {movementStep + 1} <span>/ {movement.steps.length}</span></div>
           <div className="movement-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={movementDone ? 100 : Math.round(((movementStep + (30 - movementSeconds) / 30) / movement.steps.length) * 100)} aria-label="Movement session progress"><span style={{ width: `${movementDone ? 100 : ((movementStep + (30 - movementSeconds) / 30) / movement.steps.length) * 100}%` }} /></div>
           <div className="movement-current">
+            {movement.id === "yoga-flow" && <YogaMotionGuide stepIndex={movementStep} isMen={state.user?.gender === "men"} />}
             <div><span className="badge badge-plum">{movement.type}</span><h3>{movementDone ? "Session complete" : movement.steps[movementStep]}</h3><p className="muted">{movementDone ? "Take a moment to notice how you feel." : movement.detail}</p></div>
             <div className="movement-clock tabular" aria-live="polite">{movementDone ? <Check size={26} /> : `0:${String(movementSeconds).padStart(2, "0")}`}</div>
           </div>

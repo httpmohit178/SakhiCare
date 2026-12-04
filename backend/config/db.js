@@ -118,6 +118,10 @@ function createJsonRepository(dbPath) {
   const read = () => {
     const db = JSON.parse(fs.readFileSync(dbPath, "utf8"));
     if (!db.users) db.users = JSON.parse(JSON.stringify(SEED_DATA.users));
+    if (!db.users.some((user) => user.userId === "user-rohan")) {
+      db.users.push(SEED_DATA.users.find((user) => user.userId === "user-rohan"));
+      fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), "utf8");
+    }
     if (!db.stories) db.stories = JSON.parse(JSON.stringify(SEED_DATA.stories));
     if (!db.polls) db.polls = JSON.parse(JSON.stringify(SEED_DATA.polls));
     if (!db.journalEntries) db.journalEntries = JSON.parse(JSON.stringify(SEED_DATA.journalEntries));
@@ -461,7 +465,7 @@ function createJsonRepository(dbPath) {
         hours: hours || "Mon–Sat · 9:00 AM – 6:00 PM",
         phone: phone || "104",
         services: Array.isArray(services) && services.length ? services : ["General Consultation", "BP & Sugar Screening"],
-        notes: notes || "Verified by SakhiCare Coordinator."
+        notes: notes || "Reviewed by MitraWell Coordinator."
       };
       db.clinics.unshift(clinic);
       write(db);
@@ -543,13 +547,16 @@ function createJsonRepository(dbPath) {
     async areFriends(userA, userB) {
       const db = read();
       const key = makePairKey(userA, userB);
-      return db.friendRequests.some((r) => r.pairKey === key && r.status === "accepted");
+      const left = db.users.find((user) => user.userId === userA);
+      const right = db.users.find((user) => user.userId === userB);
+      return Boolean(left && right && left.gender === right.gender && db.friendRequests.some((r) => r.pairKey === key && r.status === "accepted"));
     },
     async sendFriendRequest({ fromUser, toUserId }) {
       const db = read();
       const target = db.users.find((u) => u.userId === toUserId);
       if (!target) return { error: "Recipient user not found.", status: 404 };
       if (target.userId === fromUser.userId) return { error: "Cannot send a friend request to yourself.", status: 400 };
+      if (target.gender !== fromUser.gender) return { error: "Friend requests and private chats are for people on the same track. Use the Community Lounge to meet everyone.", status: 403 };
       const pairKey = makePairKey(fromUser.userId, toUserId);
       const existing = db.friendRequests.find((r) => r.pairKey === pairKey);
       if (existing) {
@@ -751,6 +758,8 @@ function createJsonRepository(dbPath) {
 
 async function seedMongoIfEmpty() {
   if ((await User.countDocuments()) === 0) await User.insertMany(SEED_DATA.users);
+  const demoRohan = SEED_DATA.users.find((user) => user.userId === "user-rohan");
+  await User.updateOne({ userId: demoRohan.userId }, { $setOnInsert: demoRohan }, { upsert: true });
   if ((await Circle.countDocuments()) === 0) await Circle.insertMany(SEED_DATA.circles);
   if ((await Post.countDocuments()) === 0) await Post.insertMany(SEED_DATA.posts);
   if ((await Event.countDocuments()) === 0) await Event.insertMany(SEED_DATA.events);
@@ -1076,7 +1085,7 @@ function createMongoRepository() {
         hours: hours || "Mon–Sat · 9:00 AM – 6:00 PM",
         phone: phone || "104",
         services: Array.isArray(services) && services.length ? services : ["General Consultation", "BP & Sugar Screening"],
-        notes: notes || "Verified by SakhiCare Coordinator."
+        notes: notes || "Reviewed by MitraWell Coordinator."
       });
       return clinic.toObject();
     },
@@ -1159,12 +1168,18 @@ function createMongoRepository() {
     },
     async areFriends(userA, userB) {
       const pairKey = makePairKey(userA, userB);
-      return Boolean(await FriendRequest.exists({ pairKey, status: "accepted" }));
+      const [left, right, relationship] = await Promise.all([
+        User.findOne({ userId: userA }).select("gender").lean(),
+        User.findOne({ userId: userB }).select("gender").lean(),
+        FriendRequest.exists({ pairKey, status: "accepted" })
+      ]);
+      return Boolean(left && right && left.gender === right.gender && relationship);
     },
     async sendFriendRequest({ fromUser, toUserId }) {
       const target = await User.findOne({ userId: toUserId }).lean();
       if (!target) return { error: "Recipient user not found.", status: 404 };
       if (target.userId === fromUser.userId) return { error: "Cannot send a friend request to yourself.", status: 400 };
+      if (target.gender !== fromUser.gender) return { error: "Friend requests and private chats are for people on the same track. Use the Community Lounge to meet everyone.", status: 403 };
       const pairKey = makePairKey(fromUser.userId, toUserId);
       const existing = await FriendRequest.findOne({ pairKey });
       if (existing) {
@@ -1347,10 +1362,13 @@ async function initDatabase({ mongoUri, dbPath, useJsonFallback } = {}) {
 
   if (!useJsonFallback && targetUri) {
     try {
-      await mongoose.connect(targetUri, { serverSelectionTimeoutMS: 2000 });
+      await mongoose.connect(targetUri, { serverSelectionTimeoutMS: 10000 });
       await seedMongoIfEmpty();
       return createMongoRepository();
     } catch (err) {
+      if (process.env.NODE_ENV === "production") {
+        throw new Error(`MongoDB connection failed in production (${err.message}). Check MONGODB_URI, the Atlas database user, and the Atlas IP access list.`);
+      }
       console.warn(`MongoDB unavailable (${err.message}); using local JSON fallback store.`);
     }
   }

@@ -429,8 +429,16 @@ test("Arogya AI status and strict Women/Men/Community chat gating + 1-on-1 two-u
     assert.equal(aiStatusRes.status, 200);
     const aiStatus = await aiStatusRes.json();
     assert.equal(aiStatus.aiName, "Arogya AI");
-    assert.equal(aiStatus.provider, "Arogya Cloud Intelligence");
+    assert.equal(aiStatus.provider, "Groq");
+    assert.equal(aiStatus.defaultModel, "openai/gpt-oss-20b");
     assert.ok(aiStatus.supportedModels.length >= 2);
+
+    const invalidLocation = await fetch(`${ctx.baseUrl}/api/nearby-clinics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat: 500, lon: 12, radiusKm: 5 })
+    });
+    assert.equal(invalidLocation.status, 400);
 
     const aiRes = await fetch(`${ctx.baseUrl}/api/ai-explain`, {
       method: "POST",
@@ -452,6 +460,18 @@ test("Arogya AI status and strict Women/Men/Community chat gating + 1-on-1 two-u
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: "arjun@sakhicare.org", password: "SakhiDemo@123", gender: "men" })
     }).then((r) => r.json());
+
+    const wrongTrackLogin = await fetch(`${ctx.baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "priya@sakhicare.org", password: "SakhiDemo@123", gender: "men" })
+    });
+    assert.equal(wrongTrackLogin.status, 400);
+
+    const womenPeers = await fetch(`${ctx.baseUrl}/api/chat/peers`, {
+      headers: { Authorization: `Bearer ${priyaLogin.token}` }
+    }).then((r) => r.json());
+    assert.ok(womenPeers.peers.every((peer) => peer.gender === "women"));
 
     // Men blocked from Women-Only Sanctuary (403); Women allowed
     const manBlockedWomen = await fetch(`${ctx.baseUrl}/api/chat/rooms/room-women`, {
@@ -493,7 +513,7 @@ test("Arogya AI status and strict Women/Men/Community chat gating + 1-on-1 two-u
     assert.equal(pGen.status, 201);
     assert.equal(aGen.status, 201);
 
-    // 1-on-1 Two-User Direct Messaging strictly requires accepted Friend Request
+    // Private friend chat stays same-track; the shared lounge supports cross-track conversation.
     const dmBeforeFriend = await fetch(`${ctx.baseUrl}/api/chat/dm/${arjunLogin.user.userId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${priyaLogin.token}` },
@@ -501,49 +521,61 @@ test("Arogya AI status and strict Women/Men/Community chat gating + 1-on-1 two-u
     });
     assert.equal(dmBeforeFriend.status, 403);
 
-    // Priya sends friend request to Arjun
-    const sendFr = await fetch(`${ctx.baseUrl}/api/friends/request`, {
+    const crossTrackRequest = await fetch(`${ctx.baseUrl}/api/friends/request`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${priyaLogin.token}` },
       body: JSON.stringify({ toUserId: arjunLogin.user.userId })
+    });
+    assert.equal(crossTrackRequest.status, 403);
+
+    // A second men's account can receive a same-track friend request and unlock private chat.
+    const rohanLogin = await fetch(`${ctx.baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "rohan@sakhicare.org", password: "SakhiDemo@123" })
+    }).then((r) => r.json());
+    const sendFr = await fetch(`${ctx.baseUrl}/api/friends/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${arjunLogin.token}` },
+      body: JSON.stringify({ toUserId: rohanLogin.user.userId })
     });
     assert.equal(sendFr.status, 201);
     const frData = await sendFr.json();
 
     // Pending request still blocks DM until accepted
-    const dmWhilePending = await fetch(`${ctx.baseUrl}/api/chat/dm/${arjunLogin.user.userId}`, {
+    const dmWhilePending = await fetch(`${ctx.baseUrl}/api/chat/dm/${rohanLogin.user.userId}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${priyaLogin.token}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${arjunLogin.token}` },
       body: JSON.stringify({ text: "Still pending" })
     });
     assert.equal(dmWhilePending.status, 403);
 
-    // Arjun checks incoming requests and accepts
-    const arjunFriends = await fetch(`${ctx.baseUrl}/api/friends`, {
-      headers: { Authorization: `Bearer ${arjunLogin.token}` }
+    // Rohan checks incoming requests and accepts
+    const rohanFriends = await fetch(`${ctx.baseUrl}/api/friends`, {
+      headers: { Authorization: `Bearer ${rohanLogin.token}` }
     }).then((r) => r.json());
-    assert.equal(arjunFriends.incoming.length, 1);
+    assert.equal(rohanFriends.incoming.length, 1);
 
     const acceptRes = await fetch(`${ctx.baseUrl}/api/friends/${frData.request.requestId}/respond`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${arjunLogin.token}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${rohanLogin.token}` },
       body: JSON.stringify({ action: "accept" })
     });
     assert.equal(acceptRes.status, 200);
 
-    // Now Priya & Arjun can chat 1-on-1 freely
-    const dmSend = await fetch(`${ctx.baseUrl}/api/chat/dm/${arjunLogin.user.userId}`, {
+    // Now Arjun & Rohan can chat 1-on-1 freely
+    const dmSend = await fetch(`${ctx.baseUrl}/api/chat/dm/${rohanLogin.user.userId}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${priyaLogin.token}` },
-      body: JSON.stringify({ text: "Hey Arjun, thanks for accepting!" })
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${arjunLogin.token}` },
+      body: JSON.stringify({ text: "Hey Rohan, thanks for accepting!" })
     });
     assert.equal(dmSend.status, 201);
 
-    const arjunReadsDm = await fetch(`${ctx.baseUrl}/api/chat/dm/${priyaLogin.user.userId}`, {
-      headers: { Authorization: `Bearer ${arjunLogin.token}` }
+    const rohanReadsDm = await fetch(`${ctx.baseUrl}/api/chat/dm/${arjunLogin.user.userId}`, {
+      headers: { Authorization: `Bearer ${rohanLogin.token}` }
     }).then((r) => r.json());
-    assert.equal(arjunReadsDm.messages.length, 1);
-    assert.equal(arjunReadsDm.messages[0].text, "Hey Arjun, thanks for accepting!");
+    assert.equal(rohanReadsDm.messages.length, 1);
+    assert.equal(rohanReadsDm.messages[0].text, "Hey Rohan, thanks for accepting!");
 
     // Custom Friend Group Chat: create open group, message in group, and verify Women-Only group rejects Men (403)
     const createGrpRes = await fetch(`${ctx.baseUrl}/api/groups`, {

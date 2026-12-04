@@ -9,7 +9,6 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("member");
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
@@ -19,15 +18,14 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
 
   const submitAuth = async (e) => {
     e.preventDefault();
-    if (!gender) {
+    if (mode === "register" && !gender) {
       showToast("Please select Women or Men to personalize your care.");
       return;
     }
     setSubmitting(true);
     try {
       const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
-      const payload =
-        mode === "login" ? { email, password, gender } : { name, email, password, role, gender };
+      const payload = mode === "login" ? { email, password } : { name, email, password, gender };
       const data = await apiRequest(endpoint, {
         method: "POST",
         body: JSON.stringify(payload)
@@ -68,7 +66,7 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
         <div className="modal-header">
           <h2 id="auth-modal-title" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
             <Lock size={19} color="var(--plum)" />
-            <span>{mode === "login" ? "Sign In to SakhiCare" : "Create Your Account"}</span>
+            <span>{mode === "login" ? "Sign In to MitraWell" : "Create Your Account"}</span>
           </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={16} />
@@ -84,8 +82,8 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
           </button>
         </div>
 
-        <div className="form-group" style={{ marginBottom: "0.4rem" }}>
-          <label>Select Profile (Required for Personalized Health Guides)</label>
+        {mode === "register" && <><div className="form-group" style={{ marginBottom: "0.4rem" }}>
+          <label>Choose your wellness track</label>
         </div>
         <div className="gender-grid" role="radiogroup" aria-label="Select Men or Women">
           <button
@@ -113,7 +111,7 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
               <div className="muted" style={{ fontSize: "0.76rem" }}>Heart, BP, Stress, Partner</div>
             </div>
           </button>
-        </div>
+        </div></>}
 
         <form onSubmit={submitAuth}>
           {mode === "register" && (
@@ -157,21 +155,10 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
             />
           </div>
 
-          {mode === "register" && (
-            <div className="form-group">
-              <label htmlFor="auth-role">Account Role</label>
-              <select id="auth-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="member">Community Member (Circles, Trackers, Bookings, Badges)</option>
-                <option value="facilitator">Trained Health Facilitator (Answer Private Q&amp;A Queue)</option>
-                <option value="admin">Coordinator / Admin (Verify Clinics, Launch Polls, Analytics)</option>
-              </select>
-            </div>
-          )}
-
           <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={submitting}>
             {submitting
               ? "Signing in..."
-              : `${mode === "login" ? "Sign In" : "Create Account"} as ${gender === "men" ? "Men" : "Women"}`}
+              : mode === "login" ? "Sign In" : `Create ${gender === "men" ? "Men's" : "Women's"} account`}
           </button>
         </form>
 
@@ -199,6 +186,14 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
               onClick={() => quickDemoLogin("arjun@sakhicare.org", "men")}
             >
               <Users size={13} /> Arjun (Men)
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={submitting}
+              onClick={() => quickDemoLogin("rohan@sakhicare.org", "men")}
+            >
+              <Users size={13} /> Rohan (Men)
             </button>
             <button
               type="button"

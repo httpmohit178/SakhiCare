@@ -1,7 +1,7 @@
 {
-  "name": "sakhicare-backend",
+  "name": "mitrawell-backend",
   "version": "2.1.0",
-  "description": "SakhiCare Backend (Express, Mongoose, MongoDB, JWT Auth, Multilingual AI Guardrails)",
+  "description": "MitraWell API (Express, Mongoose, MongoDB, JWT auth, Socket.IO, Groq integration)",
   "main": "index.js",
   "engines": {
     "node": ">=18.0.0"

@@ -6,6 +6,7 @@ import {
   Bot,
   Building2,
   CheckCircle2,
+  ChevronDown,
   EyeOff,
   FlaskConical,
   Gamepad2,
@@ -18,6 +19,7 @@ import {
   LogOut,
   MessageSquareHeart,
   Moon,
+  MoreHorizontal,
   Palette,
   PhoneCall,
   Search,
@@ -32,7 +34,7 @@ import {
 import { apiRequest, setAuthToken } from "./api";
 import { t } from "./i18n";
 import { getSocket, syncSocketAuth } from "./socket";
-import HomeView from "./components/HomeView";
+import SimpleHomeView from "./components/SimpleHomeView";
 import AiExplainerView from "./components/AiExplainerView";
 import HealthGuidesView from "./components/HealthGuidesView";
 import CirclesView from "./components/CirclesView";
@@ -46,7 +48,7 @@ import AuthModal from "./components/AuthModal";
 import UserAvatar from "./components/UserAvatar";
 
 const ALL_BADGES = [
-  { name: "Early Learner", desc: "Joined the SakhiCare community" },
+  { name: "Early Learner", desc: "Joined the MitraWell community" },
   { name: "Circle Friend", desc: "Active member in Community Circles" },
   { name: "Myth Buster", desc: "Scored 6+ in Myth vs. Fact Quiz" },
   { name: "Iron Champion", desc: "Served a balanced Family Nutrition Thali" },
@@ -59,11 +61,19 @@ function getInitials(name = "") {
   return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "SC";
 }
 
+const APP_TABS = new Set(["home", "ai", "messenger", "circles", "learn", "wellness", "lab", "games", "support", "insights"]);
+
+function readTabFromLocation() {
+  const tab = window.location.hash.replace(/^#\/?/, "");
+  return APP_TABS.has(tab) ? tab : "home";
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState("home");
+  const [activeTab, setActiveTab] = useState(readTabFromLocation);
   const [supportSubtab, setSupportSubtab] = useState("clinics");
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
+  const [moreNavOpen, setMoreNavOpen] = useState(false);
   const [socketConnected, setSocketConnected] = useState(false);
   const [language, setLanguage] = useState(() => localStorage.getItem("sakhi_lang") || "en");
   const [theme, setTheme] = useState(() => {
@@ -131,6 +141,16 @@ export default function App() {
   useEffect(() => {
     loadBootstrap();
   }, [loadBootstrap]);
+
+  useEffect(() => {
+    const syncTabFromLocation = () => setActiveTab(readTabFromLocation());
+    window.addEventListener("popstate", syncTabFromLocation);
+    window.addEventListener("hashchange", syncTabFromLocation);
+    return () => {
+      window.removeEventListener("popstate", syncTabFromLocation);
+      window.removeEventListener("hashchange", syncTabFromLocation);
+    };
+  }, []);
 
   useEffect(() => {
     const socket = getSocket();
@@ -215,6 +235,7 @@ export default function App() {
         setBadgesOpen(false);
         setStyleOpen(false);
         setCmdOpen(false);
+        setMoreNavOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -222,7 +243,12 @@ export default function App() {
   }, []);
 
   const goTab = (tab) => {
+    if (!APP_TABS.has(tab)) return;
+    setMoreNavOpen(false);
     setActiveTab(tab);
+    if (window.location.hash !== `#${tab}`) {
+      window.history.pushState({ sakhiTab: tab }, "", `#${tab}`);
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -240,16 +266,17 @@ export default function App() {
   const handleLogout = async () => {
     setAuthToken("");
     await loadBootstrap();
+    goTab("home");
     showToast("Signed out safely.");
   };
 
   const earnedBadges = state.scoreState?.badges || [];
 
   const navTabs = [
-    ["home", Home, "Overview"],
+    ["home", Home, "Home"],
     ["ai", Bot, "Arogya AI"],
-    ["messenger", MessageSquareHeart, "Live Chat"],
-    ["circles", Users, "Circles"],
+    ["messenger", MessageSquareHeart, "Friends"],
+    ["circles", Users, "Community"],
     ["learn", BookOpen, "Guides"],
     ["wellness", HeartPulse, "Wellness"],
     ["lab", FlaskConical, "Care Lab"],
@@ -257,12 +284,14 @@ export default function App() {
     ["support", Building2, `Clinics (${state.clinics.length})`],
     ["insights", BarChart3, state.user?.role === "admin" ? "Admin Console" : "Insights"]
   ];
+  const primaryNavTabs = navTabs.filter(([id]) => ["home", "wellness", "messenger", "circles", "learn"].includes(id));
+  const moreNavTabs = navTabs.filter(([id]) => ["ai", "lab", "games", "support", "insights"].includes(id));
 
   const commandItems = useMemo(() => {
     const items = [
-      { id: "go-home", title: "Go to Overview Showcase", sub: "Vitality index, BMI, leaderboard", action: () => goTab("home") },
+      { id: "go-home", title: "Go to Home", sub: "Your wellness community overview", action: () => goTab("home") },
       { id: "go-ai", title: "Open Arogya AI", sub: "Multilingual educational health assistant", action: () => goTab("ai") },
-      { id: "go-messenger", title: "Open 2-User Live Chat & Split Lab", sub: "Women-Only, Men-Only, Community Both & 1-on-1 DM", action: () => goTab("messenger") },
+      { id: "go-messenger", title: "Open Friends & Chat", sub: "Same-track private chats and the shared Community Lounge", action: () => goTab("messenger") },
       { id: "go-lab", title: "Open CareLab", sub: "Sample report explainer and medication timing workspace", action: () => goTab("lab") },
       { id: "go-style", title: "Customize Theme & Interactive Fonts", sub: "Light/Dark, palettes, and typography", action: () => setStyleOpen(true) },
       { id: "go-prep", title: "Pre-Clinic Visit Card Builder", sub: "Doctor questions & red-flag triage", action: () => navigateSupport("prep") },
@@ -309,56 +338,12 @@ export default function App() {
               <HeartHandshake size={20} />
             </span>
             <span className="brand-text">
-              <strong>SakhiCare</strong>
-              <small>Women &amp; Men Preventive Network · {socketConnected ? "Live" : "Syncing"}</small>
+              <strong>MitraWell</strong>
+              <small>Wellness, in good company · {socketConnected ? "Live" : "Syncing"}</small>
             </span>
           </button>
 
           <div className="topbar-actions">
-            <button type="button" className="cmd-trigger" onClick={() => setCmdOpen(true)}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.38rem" }}>
-                <Search size={14} /> Search
-              </span>
-              <span className="kbd-chip">Ctrl+K</span>
-            </button>
-
-            <button
-              type="button"
-              className="icon-pill"
-              onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-              aria-label="Toggle Dark or Light Mode"
-            >
-              {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-              <span>{theme === "dark" ? "Light" : "Dark"}</span>
-            </button>
-
-            <button
-              type="button"
-              className="icon-pill"
-              onClick={() => setStyleOpen(true)}
-              aria-label="Customize Colors and Fonts"
-            >
-              <Palette size={14} color="var(--plum)" />
-              <Type size={13} color="var(--coral)" />
-              <span>Style</span>
-            </button>
-
-            <label className="lang-picker" title="Choose local language">
-              <Globe size={14} />
-              <select value={language} onChange={(e) => handleLanguageChange(e.target.value)} aria-label="Select Language">
-                <option value="en">EN</option>
-                <option value="hi">HI</option>
-                <option value="mr">MR</option>
-                <option value="ta">TA</option>
-                <option value="bn">BN</option>
-              </select>
-            </label>
-
-            <button type="button" className="points-pill tabular" onClick={() => setBadgesOpen(true)}>
-              <Sparkles size={14} />
-              <strong>{state.scoreState?.sakhiPoints ?? 0}</strong>
-            </button>
-
             {state.user ? (
               <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
                 <span className="icon-pill" style={{ padding: "0.2rem 0.62rem 0.2rem 0.25rem", cursor: "default" }}>
@@ -397,7 +382,7 @@ export default function App() {
         </div>
 
         <nav className="top-shell-nav" aria-label="Primary sections">
-          {navTabs.map(([id, Icon, label]) => (
+          {primaryNavTabs.map(([id, Icon, label]) => (
             <button
               key={id}
               type="button"
@@ -408,6 +393,19 @@ export default function App() {
               <span>{label}</span>
             </button>
           ))}
+          <div className="nav-more-wrap">
+            <button type="button" className={`nav-pill-btn nav-more-trigger ${moreNavTabs.some(([id]) => activeTab === id) ? "active" : ""}`} aria-haspopup="menu" aria-expanded={moreNavOpen} onClick={() => setMoreNavOpen((open) => !open)}>
+              <MoreHorizontal size={16} /><span>More</span><ChevronDown size={13} />
+            </button>
+            {moreNavOpen && <div className="nav-more-menu" role="menu">
+              {moreNavTabs.map(([id, Icon, label]) => <button key={id} type="button" role="menuitem" className={`nav-more-item ${activeTab === id ? "active" : ""}`} onClick={() => { goTab(id); setMoreNavOpen(false); }}><Icon size={16} /><span>{label}</span></button>)}
+              <div className="nav-more-divider" />
+              <button type="button" role="menuitem" className="nav-more-item" onClick={() => { setCmdOpen(true); setMoreNavOpen(false); }}><Search size={16} /><span>Search sections</span></button>
+              <button type="button" role="menuitem" className="nav-more-item" onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}<span>Switch to {theme === "dark" ? "light" : "dark"} theme</span></button>
+              <button type="button" role="menuitem" className="nav-more-item" onClick={() => { setStyleOpen(true); setMoreNavOpen(false); }}><Palette size={16} /><span>Display settings</span></button>
+              <label className="nav-more-language"><Globe size={16} /><span>Language</span><select value={language} onChange={(e) => handleLanguageChange(e.target.value)} aria-label="Select language"><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="bn">Bengali</option></select></label>
+            </div>}
+          </div>
         </nav>
       </header>
 
@@ -418,7 +416,7 @@ export default function App() {
 
       <main className="container" key={`${activeTab}-${theme}`}>
         {loading ? (
-          <div className="card">Loading SakhiCare MERN Network...</div>
+          <div className="card">Loading your wellness space...</div>
         ) : error ? (
           <div className="card">
             <h3>Could not connect to Express server</h3>
@@ -427,16 +425,10 @@ export default function App() {
         ) : (
           <>
             {activeTab === "home" && (
-              <HomeView
+              <SimpleHomeView
                 state={{ ...state, language }}
                 onNavigate={(tab) => goTab(tab)}
                 onOpenAuth={() => setAuthOpen(true)}
-                onOpenStyle={() => setStyleOpen(true)}
-                onQuickAskAi={(q) => {
-                  setPendingAiPrompt(q);
-                  goTab("ai");
-                }}
-                showToast={showToast}
               />
             )}
             {activeTab === "ai" && (
@@ -510,7 +502,7 @@ export default function App() {
       <footer className="app-footer">
         <div className="footer-inner">
           <div>
-            <strong>SakhiCare</strong> · Women &amp; Men Community Health, Arogya AI &amp; Track-Gated Live Network
+            <strong>MitraWell</strong> · Wellness, in good company
           </div>
           <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
             <span>Educational guidance only</span>
@@ -566,6 +558,7 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onAuthSuccess={async () => {
           await loadBootstrap();
+          goTab("home");
         }}
         showToast={showToast}
       />
@@ -753,7 +746,7 @@ export default function App() {
               <strong>Local Weather:</strong> Pleasant 27°C · Light breeze.
             </p>
             <button type="button" className="btn btn-secondary" onClick={() => setDiscreetOpen(false)}>
-              Return to SakhiCare
+              Return to MitraWell
             </button>
           </div>
         </div>
