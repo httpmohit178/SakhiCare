@@ -122,6 +122,7 @@ export default function App() {
   });
 
   const prevPointsRef = useRef(null);
+  const navRef = useRef(null);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -214,7 +215,17 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("sakhi_theme", theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111321" : "#f5f6fb");
   }, [theme]);
+
+  useEffect(() => {
+    if (!moreNavOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!navRef.current?.contains(event.target)) setMoreNavOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [moreNavOpen]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-accent", accent);
@@ -346,10 +357,10 @@ export default function App() {
           </button>
 
           <div className="topbar-actions">
-            <button type="button" className="theme-toggle-compact" onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
-              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              <span>{theme === "dark" ? "Light" : "Dark"}</span>
-            </button>
+            <div className="theme-mode-control" role="group" aria-label="Color theme">
+              <button type="button" className={theme === "light" ? "active" : ""} aria-pressed={theme === "light"} onClick={() => setTheme("light")} title="Use light theme"><Sun size={15} /><span>Light</span></button>
+              <button type="button" className={theme === "dark" ? "active" : ""} aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} title="Use dark theme"><Moon size={15} /><span>Dark</span></button>
+            </div>
             {state.user ? (
               <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
                 <span className="icon-pill" style={{ padding: "0.2rem 0.62rem 0.2rem 0.25rem", cursor: "default" }}>
@@ -387,7 +398,7 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="top-shell-nav" aria-label="Primary sections">
+        <nav className="top-shell-nav" aria-label="Primary sections" ref={navRef}>
           {primaryNavTabs.map(([id, Icon, label]) => (
             <button
               key={id}

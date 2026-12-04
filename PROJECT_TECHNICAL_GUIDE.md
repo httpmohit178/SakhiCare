@@ -24,7 +24,7 @@ At runtime, the frontend first calls `GET /api/bootstrap`. The returned object p
 | --- | --- | --- |
 | `SimpleHomeView.jsx` | Focused home with a one-tap private check-in, animated yoga illustration, and three quick actions. | Check-in posts to `POST /api/journal`; community shortcuts open a selected view inside `CommunityHubView`. |
 | `CommunityHubView.jsx` | Two simple community spaces: shared thought boards and live conversation/friend chat. | Uses existing circles/feed APIs for shared posts and Messenger REST/Socket.IO flows for track-filtered friends and the mixed Lounge. |
-| `SimpleMoveView.jsx` | A focused, two-minute yoga flow with illustrated poses, timer, pause/reset, and daily summary. | Pose and timer state are in React; daily movement minutes are saved in browser `localStorage`. |
+| `SimpleMoveView.jsx` | Three focused two-minute sessions: track-aware illustrated yoga, a desk reset, and low-impact exercise. | Routine, pose, and timer state are in React; daily movement minutes are saved in browser `localStorage`. |
 | `AiExplainerView.jsx` | Multilingual educational chat, prompt chips, voice input/output where browser APIs support it, reading-size option, Groq model choice, and safety explanation. | `POST /api/ai-explain`; AI status comes from bootstrap/`GET /api/ai-status`. |
 | `HealthGuidesView.jsx` | Health guide, cycle, maternal milestone, and screening content. | Guide collections from bootstrap. |
 | `BioMedLabView.jsx` | Sample report translator, medication/supplement schedule, timing-conflict notices, and browser notification preview. | `POST /api/analyze-report`, `GET/POST /api/meds`, `POST /api/meds/:medId/toggle`, `DELETE /api/meds/:medId`. |

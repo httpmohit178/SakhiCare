@@ -41,20 +41,27 @@ export default function SimpleHomeView({ state, setState, showToast, onNavigate,
   const trackLabel = user?.gender === "men" ? "Men's wellness" : "Women's wellness";
   const score = state.scoreState || {};
   const [mood, setMood] = useState("Calm");
+  const [energy, setEnergy] = useState(3);
+  const [reflection, setReflection] = useState("");
   const [checkinSaved, setCheckinSaved] = useState(() => {
     try { return localStorage.getItem(checkinKey) === new Date().toISOString().slice(0, 10); } catch { return false; }
   });
   const [savingCheckin, setSavingCheckin] = useState(false);
+  const careNudge = mood === "Tired" || energy <= 2
+    ? { title: "Make room for a softer pace.", detail: "Try a short desk reset or take a quiet pause. You can stop at any time.", action: "Try a gentle reset" }
+    : mood === "Energized" || energy >= 4
+      ? { title: "Put a little energy toward yourself.", detail: "A brief mobility flow can be a simple way to move without turning it into a workout.", action: "Explore movement" }
+      : { title: "Keep the day steady and kind.", detail: "A slow breath and a small stretch are enough. Choose what feels comfortable.", action: "Take a short pause" };
 
   const saveCheckin = async () => {
     setSavingCheckin(true);
     try {
-      const energy = mood === "Energized" ? 5 : mood === "Okay" ? 3 : mood === "Tired" ? 2 : 1;
-      const result = await apiRequest("/api/journal", { method: "POST", body: JSON.stringify({ mood, energy, note: "Daily check-in" }) });
+      const result = await apiRequest("/api/journal", { method: "POST", body: JSON.stringify({ mood, energy, note: reflection.trim() || "Daily check-in" }) });
       setState((current) => ({ ...current, journalEntries: result.journalEntries, scoreState: result.scoreState }));
       localStorage.setItem(checkinKey, new Date().toISOString().slice(0, 10));
       setCheckinSaved(true);
-      showToast("Check-in saved. Thanks for checking in with yourself.");
+      setReflection("");
+      showToast("Your private check-in is saved.");
     } catch (error) {
       showToast(error.message || "Could not save your check-in.");
     } finally {
@@ -109,11 +116,27 @@ export default function SimpleHomeView({ state, setState, showToast, onNavigate,
       </section>
 
       {user && <section className="home-checkin" aria-labelledby="home-checkin-title">
-        <div><span className="home-checkin-mark"><HeartHandshake size={18} /></span><div><h2 id="home-checkin-title">How are you arriving today?</h2><p>A private, one-tap check-in for you.</p></div></div>
-        <div className="home-checkin-options" role="group" aria-label="Choose how you feel">
+        <div className="home-checkin-heading"><span className="home-checkin-mark"><HeartHandshake size={18} /></span><div><h2 id="home-checkin-title">Your daily check-in</h2><p>Private to your account. No perfect answer needed.</p></div></div>
+        <div className="home-checkin-form">
+        <div className="home-checkin-field"><span className="home-checkin-label">How are you feeling?</span><div className="home-checkin-options" role="group" aria-label="Choose how you feel">
           {[ ["Calm", "😌"], ["Energized", "🌤️"], ["Okay", "🙂"], ["Tired", "😴"] ].map(([label, emoji]) => <button key={label} type="button" className={mood === label ? "selected" : ""} aria-pressed={mood === label} disabled={checkinSaved} onClick={() => setMood(label)}><span>{emoji}</span>{label}</button>)}
+        </div></div>
+        <label className="home-checkin-energy"><span>Energy <strong>{energy}/5</strong></span><input aria-label="Energy level from one to five" type="range" min="1" max="5" value={energy} disabled={checkinSaved} onChange={(event) => setEnergy(Number(event.target.value))} /><span className="home-checkin-range-labels"><span>Low</span><span>Plenty</span></span></label>
+        <label className="home-checkin-reflection"><span className="home-checkin-label">Anything you want to remember? <span>Optional</span></span><textarea maxLength={180} rows={2} value={reflection} disabled={checkinSaved} onChange={(event) => setReflection(event.target.value)} placeholder="A small win, a worry, or a thought for today…" /></label>
         </div>
-        <button type="button" className="btn btn-primary home-checkin-save" disabled={savingCheckin || checkinSaved} onClick={saveCheckin}>{checkinSaved ? <><Check size={15} /> Checked in</> : savingCheckin ? "Saving…" : "Save check-in"}</button>
+        <div className="home-checkin-submit"><small>{reflection.length}/180 · Saved in your journal</small><button type="button" className="btn btn-primary home-checkin-save" disabled={savingCheckin || checkinSaved} onClick={saveCheckin}>{checkinSaved ? <><Check size={15} /> Checked in today</> : savingCheckin ? "Saving…" : "Save check-in"}</button></div>
+      </section>}
+
+      {user && state.journalEntries?.length > 0 && <section className="home-reflection-history" aria-label="Recent check-ins">
+        <div className="home-reflection-history-title"><div><span className="simple-home-overline">YOUR RECENT CHECK-INS</span><h2>A little pattern, over time.</h2></div><span>Latest {Math.min(state.journalEntries.length, 7)}</span></div>
+        <div className="home-reflection-bars">{state.journalEntries.slice(0, 7).reverse().map((entry, index) => <div className="home-reflection-day" key={entry.entryId || entry.createdAt || `${entry.mood}-${index}`} title={`${entry.mood}, energy ${entry.energy}/5`}><span className="home-reflection-bar" style={{ "--energy-level": `${Math.max(12, Number(entry.energy || 3) * 20)}%` }}><i /></span><strong>{entry.energy || 3}</strong><small>{entry.dateLabel || (entry.createdAt ? new Date(entry.createdAt).toLocaleDateString(undefined, { weekday: "short" }) : `Day ${index + 1}`)}</small></div>)}</div>
+        <p>These are reflections, not a diagnosis. Notice what feels useful to you.</p>
+      </section>}
+
+      {user && <section className="home-care-nudge" aria-live="polite">
+        <span className="home-care-nudge-icon"><Sparkles size={17} /></span>
+        <div><span className="simple-home-overline">A SMALL NEXT STEP</span><h2>{careNudge.title}</h2><p>{careNudge.detail}</p></div>
+        <button type="button" className="btn btn-secondary" onClick={() => onNavigate("wellness")}>{careNudge.action}<ArrowRight size={15} /></button>
       </section>}
 
       {user && <div className="simple-home-status" aria-label="Your wellness progress">

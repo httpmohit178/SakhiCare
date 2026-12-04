@@ -73,7 +73,7 @@ Express also serves frontend/dist when a production build is present.
 
 ### Example: guided movement
 
-The Move page uses client-side React state for a simple four-pose, two-minute routine. Each pose is timed for 30 seconds, with pause and reset controls. An animated SVG guide and cue change for the women's and men's tracks. Completed sessions update a date-keyed localStorage summary on that browser; this is not a server-synced fitness record.
+The Move page offers yoga, a desk reset, and low-impact exercise as focused two-minute sessions. Each session has four 30-second cues, pause and reset controls. Yoga uses an animated SVG guide with cues that vary for the women's and men's tracks. Completed sessions update a date-keyed localStorage summary on that browser; this is not a server-synced fitness record.
 
 ## 6. Key features to demonstrate
 
