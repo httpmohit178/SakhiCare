@@ -1,0 +1,19 @@
+{
+  "name": "sakhicare-mern-workspace",
+  "version": "2.1.0",
+  "description": "SakhiCare MERN Stack Platform organized cleanly into frontend/ (React + Vite) and backend/ (Express + MongoDB/Mongoose)",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "backend": "npm --prefix backend start",
+    "frontend": "npm --prefix frontend run dev",
+    "server": "npm --prefix backend start",
+    "client": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "deploy:build": "npm install --prefix backend && npm install --prefix frontend && npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "test": "npm --prefix backend test"
+  },
+  "license": "MIT"
+}
