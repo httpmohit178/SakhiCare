@@ -155,14 +155,14 @@ export default function BioMedLabView({ state, setState, onNavigateSupport, show
       return;
     }
     if (Notification.permission === "granted") {
-      new Notification("MitraWell wellness reminder", {
+      new Notification("SakhiCare wellness reminder", {
         body: `You have ${meds.filter((m) => !m.takenToday).length} scheduled dose(s) remaining today.`
       });
       showToast("Browser notification pushed!");
     } else {
       const perm = await Notification.requestPermission();
       if (perm === "granted") {
-        new Notification("MitraWell reminders active", { body: "Medication conflict & reminder alerts enabled!" });
+        new Notification("SakhiCare reminders active", { body: "Medication conflict & reminder alerts enabled!" });
       }
       showToast(perm === "granted" ? "Browser reminders enabled!" : "Permission skipped — using in-app banners.");
     }

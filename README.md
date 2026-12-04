@@ -1,17 +1,18 @@
-# MitraWell - Wellness, in good company
+# SakhiCare - Wellness, in good company
 
-MitraWell is a responsive, full-stack wellness community for women and men, built as a final-year major project and interview-ready portfolio project. Its simple idea: connect privately with friends on the same wellness track, share openly in a mixed community lounge, or take a short guided movement break.
+SakhiCare is a responsive, full-stack wellness community for women and men, built as a final-year major project and interview-ready portfolio project. Its simple idea: connect privately with friends on the same wellness track, share openly in a mixed community lounge, or take a short guided movement break.
 
-> **Scope:** MitraWell is an educational demonstration. It is not a medical device, diagnosis service, treatment planner, or emergency service. Use sample information only.
+> **Scope:** SakhiCare is an educational demonstration. It is not a medical device, diagnosis service, treatment planner, or emergency service. Use sample information only.
 
 <!-- Add a screenshot or a deployed demo URL here before publishing your repository. -->
 
 ## Project highlights
 
 - **Responsive React app:** mobile portrait and landscape layouts, accessible touch targets, theme controls, motion preferences, and animated game feedback.
-- **Simple home after sign-in:** a calm landing screen with three clear paths: same-track friends, the shared Community Lounge, and guided yoga. Guides and extra tools live in their own sections.
+- **Simple home after sign-in:** a private one-tap check-in, an animated yoga illustration, and three clear paths. The main navigation is Home, Community, Move, and Nearby.
+- **One community, two spaces:** one view for shared wellness thoughts and one for track-based friend requests/private chat plus the mixed Community Lounge.
 - **Track-aware connection:** women can friend and privately chat with women; men can friend and privately chat with men. Women and men can talk together in the open Community Lounge. The backend enforces these rules.
-- **Guided Wellness Studio:** timed yoga, mobility, breathing, low-impact exercise, and a browser-local daily movement summary.
+- **Guided Move:** a two-minute illustrated yoga flow with track-aware cues, a timer, pause/reset controls, and a browser-local daily movement summary.
 - **Nearby care search:** asks for location only after the visitor clicks, queries OpenStreetMap community listings for a 3/5/10 km radius, estimates straight-line distance, and links to directions. Results may be incomplete; they are not clinically verified.
 - **Care Lab:** educational sample report explanations and supplement schedule conflict feedback.
 - **Arogya educational assistant:** built-in topic responses and safety boundaries, with optional Groq integration configured server-side.
@@ -109,7 +110,7 @@ Build first so the static frontend hosting integration test can exercise `fronte
 ## Current limitations to explain honestly
 
 - Movement summaries and some preferences are stored in the current browser, not synced to a user account.
-- Nearby search asks permission on HTTPS, sends coordinates to the MitraWell API, then queries community-maintained OpenStreetMap data; shared public Overpass availability is not guaranteed.
+- Nearby search asks permission on HTTPS, sends coordinates to the SakhiCare API, then queries community-maintained OpenStreetMap data; shared public Overpass availability is not guaranteed.
 - Appointment requests are app demonstrations and do not book appointments with an external clinic.
 - The AI safety behavior is a software boundary, not clinical validation. Groq is optional and configured only on the server.
 - Some real-time chat history is in memory and does not survive a server restart.

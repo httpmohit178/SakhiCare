@@ -276,7 +276,7 @@ const TOPIC_LIBRARY = [
       en: {
         title: "Connecting Through Women's Sakhi Circles & Private Support",
         answer:
-          "You don't have to navigate health questions alone! In MitraWell, you can join topic-based women's circles, attend local or audio meetups, or submit a private question using an alias to a trained facilitator.",
+          "You don't have to navigate health questions alone! In SakhiCare, you can join topic-based women's circles, attend local or audio meetups, or submit a private question using an alias to a trained facilitator.",
         nextSteps: [
           "Visit 'Women's Circles' to join a group and post anonymously if you prefer.",
           "RSVP to upcoming live audio workshops hosted by ANMs and counselors.",

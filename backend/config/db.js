@@ -465,7 +465,7 @@ function createJsonRepository(dbPath) {
         hours: hours || "Mon–Sat · 9:00 AM – 6:00 PM",
         phone: phone || "104",
         services: Array.isArray(services) && services.length ? services : ["General Consultation", "BP & Sugar Screening"],
-        notes: notes || "Reviewed by MitraWell Coordinator."
+        notes: notes || "Reviewed by SakhiCare Coordinator."
       };
       db.clinics.unshift(clinic);
       write(db);
@@ -1085,7 +1085,7 @@ function createMongoRepository() {
         hours: hours || "Mon–Sat · 9:00 AM – 6:00 PM",
         phone: phone || "104",
         services: Array.isArray(services) && services.length ? services : ["General Consultation", "BP & Sugar Screening"],
-        notes: notes || "Reviewed by MitraWell Coordinator."
+        notes: notes || "Reviewed by SakhiCare Coordinator."
       });
       return clinic.toObject();
     },

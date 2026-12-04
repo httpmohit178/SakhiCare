@@ -66,7 +66,7 @@ export default function AuthModal({ open, onClose, onAuthSuccess, showToast }) {
         <div className="modal-header">
           <h2 id="auth-modal-title" style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
             <Lock size={19} color="var(--plum)" />
-            <span>{mode === "login" ? "Sign In to MitraWell" : "Create Your Account"}</span>
+            <span>{mode === "login" ? "Sign In to SakhiCare" : "Create Your Account"}</span>
           </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={16} />

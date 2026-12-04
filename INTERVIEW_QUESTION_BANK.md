@@ -1,10 +1,10 @@
-# MitraWell Interview Question Bank
+# SakhiCare Interview Question Bank
 
-Use these as answer structures, not memorized scripts. Point to the relevant component, route, test, or deployment behavior when you answer. Be clear that MitraWell is an educational project, not a clinical product.
+Use these as answer structures, not memorized scripts. Point to the relevant component, route, test, or deployment behavior when you answer. Be clear that SakhiCare is an educational project, not a clinical product.
 
 ## Project and product
 
-### 1. What problem does MitraWell solve?
+### 1. What problem does SakhiCare solve?
 
 It brings wellness education, reflection, community support, clinic preparation, and short movement activities together in one approachable web app. It helps a user learn and prepare questions; it does not diagnose or treat.
 
@@ -76,11 +76,11 @@ The frontend uses a responsive viewport, fluid layouts, portrait breakpoints, co
 
 ### 17. How does the nearby clinic search work?
 
-After an explicit click, browser geolocation provides coordinates. The frontend sends coordinates in a POST body to MitraWell's validated nearby-search API; Express proxies a bounded query to OpenStreetMap Overpass. The frontend filters healthcare entries to the selected 3/5/10 km radius, estimates straight-line distance with Haversine math, and provides map/direction links. Results depend on community data coverage and are not verified referrals.
+After an explicit click, browser geolocation provides coordinates. The frontend sends coordinates in a POST body to SakhiCare's validated nearby-search API; Express proxies a bounded query to OpenStreetMap Overpass. The frontend filters healthcare entries to the selected 3/5/10 km radius, estimates straight-line distance with Haversine math, and provides map/direction links. Results depend on community data coverage and are not verified referrals.
 
 ### 18. What happens to the user’s location?
 
-Coordinates are held in the current view and are not saved in the MitraWell backend. They are sent to the external map/query services to retrieve and display nearby results. The location request is opt-in, the UI explains the data flow, and deployed browser geolocation requires HTTPS.
+Coordinates are held in the current view and are not saved in the SakhiCare backend. They are sent to the external map/query services to retrieve and display nearby results. The location request is opt-in, the UI explains the data flow, and deployed browser geolocation requires HTTPS.
 
 ### 19. What local data is stored in the browser?
 

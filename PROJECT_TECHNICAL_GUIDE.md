@@ -1,4 +1,4 @@
-# MitraWell Technical Walkthrough
+# SakhiCare Technical Walkthrough
 
 This is the implementation map for the repository: which source area owns each feature, how a screen calls the backend, what each API does, how authentication and real-time delivery work, and what data stays in the browser. It complements the shorter [Interview Guide](INTERVIEW_GUIDE.md) and [Deployment Guide](DEPLOYMENT_GUIDE.md).
 
@@ -22,11 +22,13 @@ At runtime, the frontend first calls `GET /api/bootstrap`. The returned object p
 
 | Screen/component | What it does | Main data path |
 | --- | --- | --- |
-| `SimpleHomeView.jsx` | Minimal home with three entry paths: same-track friends, the shared Community Lounge, and guided movement. | Bootstrap profile and score state; cards route to the relevant app section. |
+| `SimpleHomeView.jsx` | Focused home with a one-tap private check-in, animated yoga illustration, and three quick actions. | Check-in posts to `POST /api/journal`; community shortcuts open a selected view inside `CommunityHubView`. |
+| `CommunityHubView.jsx` | Two simple community spaces: shared thought boards and live conversation/friend chat. | Uses existing circles/feed APIs for shared posts and Messenger REST/Socket.IO flows for track-filtered friends and the mixed Lounge. |
+| `SimpleMoveView.jsx` | A focused, two-minute yoga flow with illustrated poses, timer, pause/reset, and daily summary. | Pose and timer state are in React; daily movement minutes are saved in browser `localStorage`. |
 | `AiExplainerView.jsx` | Multilingual educational chat, prompt chips, voice input/output where browser APIs support it, reading-size option, Groq model choice, and safety explanation. | `POST /api/ai-explain`; AI status comes from bootstrap/`GET /api/ai-status`. |
 | `HealthGuidesView.jsx` | Health guide, cycle, maternal milestone, and screening content. | Guide collections from bootstrap. |
 | `BioMedLabView.jsx` | Sample report translator, medication/supplement schedule, timing-conflict notices, and browser notification preview. | `POST /api/analyze-report`, `GET/POST /api/meds`, `POST /api/meds/:medId/toggle`, `DELETE /api/meds/:medId`. |
-| `WellnessStudioView.jsx` | Four-step yoga/mobility/low-impact exercise routines, breathing timer, mood/energy journal, recent trend, and audio stories. | Movement summary is browser `localStorage`; journal posts to `POST /api/journal`; story appreciation posts to `/api/stories/:storyId/applaud`; speech output uses Web Speech API. |
+| `WellnessStudioView.jsx` | Extended wellness toolkit retained as an advanced view and source for the animated yoga illustration. | The primary Move section uses the simpler `SimpleMoveView`; the advanced toolkit remains available to developers for future additions. |
 | `GamesView.jsx` | Myth/fact quiz, nutrition plate builder, memory match, and spin-and-learn. | Game data from bootstrap; score updates use `POST /api/games/score`. |
 | `CirclesView.jsx` | Community circles, member posts, reactions/replies, events, polls, friend relationships. | Bootstrap plus REST mutations; updates arrive via Socket.IO for supported feed/poll/friend events. |
 | `MessengerView.jsx` | Same-track friend requests, accepted-friend DMs, friend groups, presence, shared community/private track rooms, and WebRTC signaling. | `/api/chat/peers` returns same-track peers only; Socket.IO verifies same-track friendship before DM join/send. |
@@ -95,7 +97,7 @@ All endpoints are mounted under `/api`. “Optional identity” means the global
 
 | Method and path | Access | Purpose |
 | --- | --- | --- |
-| `GET /clinics?q=&free=&open24x7=` | Optional identity | Searches stored MitraWell clinic records; it is separate from the client-side OpenStreetMap nearby lookup. |
+| `GET /clinics?q=&free=&open24x7=` | Optional identity | Searches stored SakhiCare clinic records; it is separate from the client-side OpenStreetMap nearby lookup. |
 | `POST /clinics` | Admin | Creates a clinic directory entry and emits `clinic:added`. |
 | `POST /circles/:circleId/toggle` | Required identity | Joins/leaves a community circle. |
 | `POST /posts` | Required identity | Creates a circle post and emits `feed:post`. |
@@ -191,9 +193,9 @@ Room/group/DM persistence varies by flow: some histories are repository-backed, 
 3. On approval, the component holds coordinates in React memory and sends them in a `POST /api/nearby-clinics` body. Express validates coordinates and radius, then sends a bounded Overpass QL query to `https://overpass-api.de/api/interpreter` for mapped clinic/hospital/doctor features.
 4. `distanceBetweenKm` computes Haversine straight-line distance. Results are sorted nearest-first and filtered to the selected radius.
 5. The map iframe shows an OpenStreetMap view centered on the search position. Overlay pins use relative lat/lon offsets; listing cards show available tags, distance, phone, opening hours, source record, and route link.
-6. MitraWell does not save the coordinates. The Overpass service and map page receive the location; location permission must be explicit and the external request disclosed. OSM data is community maintained and can be incomplete. The demo clinic database is presented separately as sample app data and its fixed distance values are not claimed as the visitor's real distance.
+6. SakhiCare does not save the coordinates. The Overpass service and map page receive the location; location permission must be explicit and the external request disclosed. OSM data is community maintained and can be incomplete. The demo clinic database is presented separately as sample app data and its fixed distance values are not claimed as the visitor's real distance.
 
-The public Overpass endpoint has fair-use limits and can be slow/unavailable. A production service should use a provider with appropriate usage rights/availability or operate a maintained service. Direction distance shown in MitraWell is straight-line; route distance/time belongs to the external directions provider.
+The public Overpass endpoint has fair-use limits and can be slow/unavailable. A production service should use a provider with appropriate usage rights/availability or operate a maintained service. Direction distance shown in SakhiCare is straight-line; route distance/time belongs to the external directions provider.
 
 ## 10. Persistence and state ownership
 
@@ -203,7 +205,7 @@ The public Overpass endpoint has fair-use limits and can be slow/unavailable. A 
 | Active tab, dialogs, open selections, current chat view, game attempt | React component/app state | Reload normally resets the active interaction. |
 | Auth token, theme, accent/font, local home check-ins, saved clinics, movement daily summary | Browser localStorage | Browser-specific; clear site storage and the value is gone. |
 | Groq API key | Backend environment only | Never included in browser storage or the frontend bundle. |
-| Nearby coordinates | React memory while `SupportView` is mounted | Not saved by MitraWell; sent in a request body to the API and then to external OSM services for results/map. |
+| Nearby coordinates | React memory while `SupportView` is mounted | Not saved by SakhiCare; sent in a request body to the API and then to external OSM services for results/map. |
 | Some Socket.IO room history/presence | Backend process memory | Lost on process restart and not shared across multiple backend processes without an adapter/store. |
 | Static frontend | `frontend/dist` | Built by Vite and served by Express in single-service deployment. |
 

@@ -100,6 +100,10 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
     }
   });
 
+  useEffect(() => {
+    setSubtab(initialSubtab);
+  }, [initialSubtab]);
+
   // Pre-Clinic Visit Prep Helper state
   const [prepGender, setPrepGender] = useState(state.user?.gender === "men" ? "men" : "women");
   const [prepSelected, setPrepSelected] = useState([]);
@@ -190,7 +194,7 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
           : `No mapped healthcare providers were found within ${searchRadiusKm} km. Try the sample directory or search a wider area on OpenStreetMap.`);
       } catch (error) {
         setLocationStatus("error");
-        setLocationMessage(`${error.message || "Nearby search failed."} Your location is not saved by MitraWell; sample listings remain below.`);
+        setLocationMessage(`${error.message || "Nearby search failed."} Your location is not saved by SakhiCare; sample listings remain below.`);
       }
     }, (error) => {
       setLocationStatus("error");
@@ -510,7 +514,7 @@ export default function SupportView({ state, setState, initialSubtab = "clinics"
                 </button>
               </div>
             </div>
-            <p className="location-privacy"><Lock size={13} /> Your browser asks before sharing your location. MitraWell does not save it; coordinates go to our nearby-search API and OpenStreetMap to find and display listings.</p>
+            <p className="location-privacy"><Lock size={13} /> Your browser asks before sharing your location. SakhiCare does not save it; coordinates go to our nearby-search API and OpenStreetMap to find and display listings.</p>
             {locationMessage && <div className={`location-status ${locationStatus}`} role="status">{locationStatus === "loading" && <span className="location-pulse" />}{locationMessage}</div>}
 
             {locationStatus === "ready" && filteredNearbyClinics.length > 0 && userLocation && (

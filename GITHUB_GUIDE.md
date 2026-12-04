@@ -1,4 +1,4 @@
-# MitraWell (MERN + Socket.IO) — Complete GitHub Guide
+# SakhiCare (MERN + Socket.IO) — Complete GitHub Guide
 
 Follow this guide to safely push your `frontend/` + `backend/` MERN project to GitHub without leaking API keys (`GROQ_API_KEY`, `JWT_SECRET`, `MONGODB_URI`) or heavy `node_modules/` folders.
 
@@ -45,7 +45,7 @@ Run these exact commands in PowerShell inside `C:\Users\Mohit\OneDrive\Desktop\P
 git init
 git status
 git add .
-git commit -m "feat: MitraWell MERN + Socket.IO, Arogya AI, Gated Messenger & Luxury UI"
+git commit -m "feat: SakhiCare MERN + Socket.IO, Arogya AI, Gated Messenger & Luxury UI"
 git branch -M main
 git remote add origin https://github.com/<your-username>/sakhicare-mern.git
 git push -u origin main

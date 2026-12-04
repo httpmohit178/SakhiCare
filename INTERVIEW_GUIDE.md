@@ -1,18 +1,18 @@
-# MitraWell: Final-Year Project & Interview Guide
+# SakhiCare: Final-Year Project & Interview Guide
 
 ## 1. Project in one minute
 
-**MitraWell** is a full-stack community wellness and health-literacy platform built with MongoDB, Express, React, and Node.js. It brings preventive-care learning, a multilingual educational assistant, guided breathing and movement, a private wellness journal, community support, clinic preparation, and real-time chat into one experience. The project demonstrates a React single-page application, REST API design, persistence, authentication and role checks, Socket.IO events, responsive interaction design, and an optional external AI integration.
+**SakhiCare** is a full-stack community wellness and health-literacy platform built with MongoDB, Express, React, and Node.js. It brings preventive-care learning, a multilingual educational assistant, guided breathing and movement, a private wellness journal, community support, clinic preparation, and real-time chat into one experience. The project demonstrates a React single-page application, REST API design, persistence, authentication and role checks, Socket.IO events, responsive interaction design, and an optional external AI integration.
 
 The aim is to help people prepare for conversations with health professionals and build everyday wellness habits. It is an educational demo, not a clinical system; the assistant is designed not to diagnose or prescribe.
 
 ## 2. Elevator pitch
 
-> “I built MitraWell, a full-stack wellness and health-literacy platform using React, Express, Node.js, MongoDB, and Socket.IO. Users can explore preventive-care guides, use a multilingual educational assistant, track a private mood and energy journal, follow short yoga, mobility, and low-impact exercise sessions, play learning games, prepare for clinic visits, and communicate in moderated real-time rooms. I focused on making the experience approachable while demonstrating practical full-stack patterns such as REST APIs, signed authentication tokens, role-based route checks, persistence, and WebSocket events.”
+> “I built SakhiCare, a full-stack wellness and health-literacy platform using React, Express, Node.js, MongoDB, and Socket.IO. Users can explore preventive-care guides, use a multilingual educational assistant, track a private mood and energy journal, follow short yoga, mobility, and low-impact exercise sessions, play learning games, prepare for clinic visits, and communicate in moderated real-time rooms. I focused on making the experience approachable while demonstrating practical full-stack patterns such as REST APIs, signed authentication tokens, role-based route checks, persistence, and WebSocket events.”
 
 ## 3. Problem, users, and scope
 
-Health information can be hard to navigate, and people may need help turning a concern into a useful question for a clinician. MitraWell groups learning, preparation, personal reflection, and peer support in one app.
+Health information can be hard to navigate, and people may need help turning a concern into a useful question for a clinician. SakhiCare groups learning, preparation, personal reflection, and peer support in one app.
 
 - **Members** explore guides, journal check-ins, use movement and breathing activities, join allowed circles, play educational games, and prepare appointment requests.
 - **Facilitators** can respond to designated community questions and publish learning polls.
@@ -35,7 +35,7 @@ Do not claim that the product is validated by doctors or suitable for clinical d
 | Authentication | Node crypto, scrypt, HMAC-SHA256 JWT | Hashes passwords with per-user salts and signs/validates bearer tokens used by HTTP and socket connections. |
 | Optional AI | Groq Chat Completions API plus built-in rules/educational engine | Adds generated educational responses when configured; safety boundary checks run before provider inference. The key remains server-side. |
 | Browser features | Web Speech API and localStorage | Reads text aloud where supported, remembers presentation preferences, and keeps the movement-session daily summary on that browser. |
-| Nearby clinic search | Browser Geolocation API + MitraWell API proxy + OpenStreetMap Overpass | Requests location after an explicit click, calls `POST /api/nearby-clinics`, searches mapped providers within 3/5/10 km, computes Haversine distances, and links to directions. |
+| Nearby clinic search | Browser Geolocation API + SakhiCare API proxy + OpenStreetMap Overpass | Requests location after an explicit click, calls `POST /api/nearby-clinics`, searches mapped providers within 3/5/10 km, computes Haversine distances, and links to directions. |
 
 ## 5. Architecture and request flow
 
@@ -73,11 +73,11 @@ Express also serves frontend/dist when a production build is present.
 
 ### Example: guided movement
 
-The movement cards and step timer are client-side React state. The selected routine contains four cues, each timed for 30 seconds, with pause and skip controls. The yoga card shows an animated SVG guide; the cues vary for the women's and men's tracks. Completed sessions update a date-keyed localStorage summary on that browser. This is a usable demo interaction, not a server-synced fitness record; that would be a good next iteration.
+The Move page uses client-side React state for a simple four-pose, two-minute routine. Each pose is timed for 30 seconds, with pause and reset controls. An animated SVG guide and cue change for the women's and men's tracks. Completed sessions update a date-keyed localStorage summary on that browser; this is not a server-synced fitness record.
 
 ## 6. Key features to demonstrate
 
-1. **Start at Home:** explain MitraWell's three choices: same-track friends, the mixed Community Lounge, and guided movement.
+1. **Start at Home:** show the private daily check-in, animated home illustration, and shortcuts to the Community and Move sections.
 2. **Friend request and private chat:** sign in as Arjun, send a friend request to Rohan, accept from the second session, and exchange a private Socket.IO message. Explain that cross-track requests are blocked by the API.
 3. **Shared Lounge:** open the Community Lounge and explain that women and men can share wellness ideas there. Compare this with the private track rooms.
 4. **Yoga for both tracks:** start the illustrated flow and show the animated pose guide, step timer, and track-specific cues.
@@ -103,7 +103,7 @@ Use sample data only. Do not enter real personal health information during an in
 
 Choose bullets that match the work you can explain and demonstrate:
 
-- Built **MitraWell**, a responsive MERN wellness platform with preventive-care learning, clinic preparation, personal journal check-ins, guided yoga/exercise routines, and educational games.
+- Built **SakhiCare**, a responsive MERN wellness platform with preventive-care learning, clinic preparation, personal journal check-ins, guided yoga/exercise routines, and educational games.
 - Implemented a modular React/Vite client and Express API with MongoDB/Mongoose persistence, repository methods, and a JSON fallback for local demonstration.
 - Added Socket.IO room messaging and presence events with server-side room access policies tied to verified bearer-token identity.
 - Implemented password hashing with salted scrypt, signed JWT authentication, role-gated endpoints, security middleware, and pre-inference safety checks for an optional multilingual AI assistant.
@@ -153,7 +153,9 @@ Persist movement sessions per authenticated user, add stronger request schemas a
 ## 11. Source map
 
 - `frontend/src/App.jsx` — app state, navigation, theme, and feature composition.
-- `frontend/src/components/WellnessStudioView.jsx` — guided movement, breathing, journal, and audio stories.
+- `frontend/src/components/CommunityHubView.jsx` — two focused community spaces for shared posts and live chats.
+- `frontend/src/components/SimpleMoveView.jsx` — timed guided yoga with an animated pose illustration.
+- `frontend/src/components/WellnessStudioView.jsx` — extended wellness toolkit retained for future expansion.
 - `frontend/src/components/BioMedLabView.jsx` — sample lab literacy and medicine/supplement schedule UI.
 - `frontend/src/components/SimpleHomeView.jsx` — clean community-first home.
 - `frontend/src/api.js` and `frontend/src/socket.js` — browser API and socket clients.

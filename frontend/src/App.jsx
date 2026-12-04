@@ -17,7 +17,6 @@ import {
   Lock,
   LogIn,
   LogOut,
-  MessageSquareHeart,
   Moon,
   MoreHorizontal,
   Palette,
@@ -37,9 +36,9 @@ import { getSocket, syncSocketAuth } from "./socket";
 import SimpleHomeView from "./components/SimpleHomeView";
 import AiExplainerView from "./components/AiExplainerView";
 import HealthGuidesView from "./components/HealthGuidesView";
-import CirclesView from "./components/CirclesView";
+import CommunityHubView from "./components/CommunityHubView";
 import MessengerView from "./components/MessengerView";
-import WellnessStudioView from "./components/WellnessStudioView";
+import SimpleMoveView from "./components/SimpleMoveView";
 import BioMedLabView from "./components/BioMedLabView";
 import GamesView from "./components/GamesView";
 import SupportView from "./components/SupportView";
@@ -48,7 +47,7 @@ import AuthModal from "./components/AuthModal";
 import UserAvatar from "./components/UserAvatar";
 
 const ALL_BADGES = [
-  { name: "Early Learner", desc: "Joined the MitraWell community" },
+  { name: "Early Learner", desc: "Joined the SakhiCare community" },
   { name: "Circle Friend", desc: "Active member in Community Circles" },
   { name: "Myth Buster", desc: "Scored 6+ in Myth vs. Fact Quiz" },
   { name: "Iron Champion", desc: "Served a balanced Family Nutrition Thali" },
@@ -71,6 +70,7 @@ function readTabFromLocation() {
 export default function App() {
   const [activeTab, setActiveTab] = useState(readTabFromLocation);
   const [supportSubtab, setSupportSubtab] = useState("clinics");
+  const [communityView, setCommunityView] = useState("thoughts");
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [moreNavOpen, setMoreNavOpen] = useState(false);
@@ -81,7 +81,10 @@ export default function App() {
     if (saved === "dark" || saved === "light") return saved;
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
-  const [accent, setAccent] = useState(() => localStorage.getItem("sakhi_accent") || "emerald");
+  const [accent, setAccent] = useState(() => {
+    const savedAccent = localStorage.getItem("sakhi_accent");
+    return !savedAccent || savedAccent === "emerald" ? "indigo" : savedAccent;
+  });
   const [fontStyle, setFontStyle] = useState(() => localStorage.getItem("sakhi_font") || "editorial");
 
   const [sosOpen, setSosOpen] = useState(false);
@@ -275,23 +278,22 @@ export default function App() {
   const navTabs = [
     ["home", Home, "Home"],
     ["ai", Bot, "Arogya AI"],
-    ["messenger", MessageSquareHeart, "Friends"],
     ["circles", Users, "Community"],
     ["learn", BookOpen, "Guides"],
-    ["wellness", HeartPulse, "Wellness"],
+    ["wellness", HeartPulse, "Move"],
     ["lab", FlaskConical, "Care Lab"],
     ["games", Gamepad2, "Games"],
-    ["support", Building2, `Clinics (${state.clinics.length})`],
+    ["support", Building2, "Nearby"],
     ["insights", BarChart3, state.user?.role === "admin" ? "Admin Console" : "Insights"]
   ];
-  const primaryNavTabs = navTabs.filter(([id]) => ["home", "wellness", "messenger", "circles", "learn"].includes(id));
-  const moreNavTabs = navTabs.filter(([id]) => ["ai", "lab", "games", "support", "insights"].includes(id));
+  const primaryNavTabs = navTabs.filter(([id]) => ["home", "circles", "wellness", "support"].includes(id));
+  const moreNavTabs = navTabs.filter(([id]) => ["ai", "learn", "lab", "games", "insights"].includes(id));
 
   const commandItems = useMemo(() => {
     const items = [
       { id: "go-home", title: "Go to Home", sub: "Your wellness community overview", action: () => goTab("home") },
       { id: "go-ai", title: "Open Arogya AI", sub: "Multilingual educational health assistant", action: () => goTab("ai") },
-      { id: "go-messenger", title: "Open Friends & Chat", sub: "Same-track private chats and the shared Community Lounge", action: () => goTab("messenger") },
+      { id: "go-messenger", title: "Open Friends & Chat", sub: "Same-track private chats and the shared Community Lounge", action: () => { setCommunityView("chats"); goTab("circles"); } },
       { id: "go-lab", title: "Open CareLab", sub: "Sample report explainer and medication timing workspace", action: () => goTab("lab") },
       { id: "go-style", title: "Customize Theme & Interactive Fonts", sub: "Light/Dark, palettes, and typography", action: () => setStyleOpen(true) },
       { id: "go-prep", title: "Pre-Clinic Visit Card Builder", sub: "Doctor questions & red-flag triage", action: () => navigateSupport("prep") },
@@ -338,12 +340,16 @@ export default function App() {
               <HeartHandshake size={20} />
             </span>
             <span className="brand-text">
-              <strong>MitraWell</strong>
+              <strong>SakhiCare</strong>
               <small>Wellness, in good company · {socketConnected ? "Live" : "Syncing"}</small>
             </span>
           </button>
 
           <div className="topbar-actions">
+            <button type="button" className="theme-toggle-compact" onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
             {state.user ? (
               <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
                 <span className="icon-pill" style={{ padding: "0.2rem 0.62rem 0.2rem 0.25rem", cursor: "default" }}>
@@ -387,7 +393,7 @@ export default function App() {
               key={id}
               type="button"
               className={`nav-pill-btn ${activeTab === id ? "active" : ""}`}
-              onClick={() => goTab(id)}
+              onClick={() => { if (id === "circles") setCommunityView("thoughts"); goTab(id); }}
             >
               <Icon size={15} />
               <span>{label}</span>
@@ -395,13 +401,12 @@ export default function App() {
           ))}
           <div className="nav-more-wrap">
             <button type="button" className={`nav-pill-btn nav-more-trigger ${moreNavTabs.some(([id]) => activeTab === id) ? "active" : ""}`} aria-haspopup="menu" aria-expanded={moreNavOpen} onClick={() => setMoreNavOpen((open) => !open)}>
-              <MoreHorizontal size={16} /><span>More</span><ChevronDown size={13} />
+              <MoreHorizontal size={16} /><span>Explore</span><ChevronDown size={13} />
             </button>
             {moreNavOpen && <div className="nav-more-menu" role="menu">
               {moreNavTabs.map(([id, Icon, label]) => <button key={id} type="button" role="menuitem" className={`nav-more-item ${activeTab === id ? "active" : ""}`} onClick={() => { goTab(id); setMoreNavOpen(false); }}><Icon size={16} /><span>{label}</span></button>)}
               <div className="nav-more-divider" />
               <button type="button" role="menuitem" className="nav-more-item" onClick={() => { setCmdOpen(true); setMoreNavOpen(false); }}><Search size={16} /><span>Search sections</span></button>
-              <button type="button" role="menuitem" className="nav-more-item" onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}>{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}<span>Switch to {theme === "dark" ? "light" : "dark"} theme</span></button>
               <button type="button" role="menuitem" className="nav-more-item" onClick={() => { setStyleOpen(true); setMoreNavOpen(false); }}><Palette size={16} /><span>Display settings</span></button>
               <label className="nav-more-language"><Globe size={16} /><span>Language</span><select value={language} onChange={(e) => handleLanguageChange(e.target.value)} aria-label="Select language"><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ta">Tamil</option><option value="bn">Bengali</option></select></label>
             </div>}
@@ -427,7 +432,10 @@ export default function App() {
             {activeTab === "home" && (
               <SimpleHomeView
                 state={{ ...state, language }}
+                setState={setState}
+                showToast={showToast}
                 onNavigate={(tab) => goTab(tab)}
+                onOpenCommunity={(view) => { setCommunityView(view); goTab("circles"); }}
                 onOpenAuth={() => setAuthOpen(true)}
               />
             )}
@@ -462,15 +470,16 @@ export default function App() {
               />
             )}
             {activeTab === "circles" && (
-              <CirclesView
+              <CommunityHubView
                 state={state}
                 setState={setState}
+                initialView={communityView}
                 onOpenAuth={() => setAuthOpen(true)}
                 showToast={showToast}
               />
             )}
             {activeTab === "wellness" && (
-              <WellnessStudioView state={{ ...state, language }} setState={setState} showToast={showToast} />
+              <SimpleMoveView state={state} showToast={showToast} />
             )}
             {activeTab === "lab" && (
               <BioMedLabView state={{ ...state, language }} setState={setState} onNavigateSupport={navigateSupport} showToast={showToast} />
@@ -502,7 +511,7 @@ export default function App() {
       <footer className="app-footer">
         <div className="footer-inner">
           <div>
-            <strong>MitraWell</strong> · Wellness, in good company
+            <strong>SakhiCare</strong> · Wellness, in good company
           </div>
           <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
             <span>Educational guidance only</span>
@@ -584,20 +593,20 @@ export default function App() {
                   className={`swatch-btn ${theme === "light" ? "active" : ""}`}
                   onClick={() => {
                     setTheme("light");
-                    showToast("Porcelain Light Mode enabled");
+                    showToast("Light theme enabled");
                   }}
                 >
-                  <Sun size={15} /> Crisp Porcelain Light
+                  <Sun size={15} /> Pearl Light
                 </button>
                 <button
                   type="button"
                   className={`swatch-btn ${theme === "dark" ? "active" : ""}`}
                   onClick={() => {
                     setTheme("dark");
-                    showToast("Obsidian Dark Mode enabled");
+                    showToast("Dark theme enabled");
                   }}
                 >
-                  <Moon size={15} /> Obsidian Mint Dark
+                  <Moon size={15} /> Indigo Dark
                 </button>
               </div>
             </div>
@@ -606,11 +615,10 @@ export default function App() {
               <label>2. Accent Palette</label>
               <div className="swatch-row">
                 {[
-                  ["emerald", "Botanical Emerald", "#0f766e"],
                   ["rose", "Warm Care Rose", "#be123c"],
                   ["ocean", "Sky Sapphire", "#0284c7"],
                   ["sunset", "Terracotta Gold", "#ea580c"],
-                  ["indigo", "Vitality Indigo", "#4338ca"]
+                  ["indigo", "Sakhi Indigo", "#5558c9"]
                 ].map(([id, label, dot]) => (
                   <button
                     key={id}
@@ -746,7 +754,7 @@ export default function App() {
               <strong>Local Weather:</strong> Pleasant 27°C · Light breeze.
             </p>
             <button type="button" className="btn btn-secondary" onClick={() => setDiscreetOpen(false)}>
-              Return to MitraWell
+              Return to SakhiCare
             </button>
           </div>
         </div>

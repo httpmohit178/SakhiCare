@@ -139,7 +139,7 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
     try {
       const upstream = await fetch("https://overpass-api.de/api/interpreter", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "MitraWell student wellness project" },
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "SakhiCare student wellness project" },
         body: new URLSearchParams({ data: query }),
         signal: controller.signal
       });
@@ -723,7 +723,7 @@ function createApiRouter(repo, io = null, { chatStore = null, listOnlineUsers = 
 
   router.get("/docs", (_req, res) => {
     res.json({
-      name: "MitraWell community API",
+      name: "SakhiCare community API",
       version: "2.2.0",
       auth: "HS256 Bearer JWT + salted scrypt",
       roles: ["member", "facilitator", "admin"],

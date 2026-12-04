@@ -1,4 +1,4 @@
-# MitraWell Setup Guide
+# SakhiCare Setup Guide
 
 This is the hands-on path from a GitHub clone to a local run, a checked build, and a cloud deployment. For exact host settings and troubleshooting, continue to [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md). For pushing a workspace to GitHub, see [GITHUB_GUIDE.md](GITHUB_GUIDE.md).
 
@@ -50,7 +50,7 @@ During local development, if MongoDB is unavailable, the app can select the JSON
 
 ### Connect this app to MongoDB Atlas
 
-1. In Atlas, create a project, a database deployment, and a **database user**. Give that database user read/write access to the MitraWell database; an Atlas website login is not a database user.
+1. In Atlas, create a project, a database deployment, and a **database user**. Give that database user read/write access to the SakhiCare database; an Atlas website login is not a database user.
 2. In Atlas **Network Access / IP Access List**, add the IP address of the computer running the backend. For a cloud Render backend, add the current outbound CIDR ranges shown in Render under **Service > Connect > Outbound**. Atlas rejects connections from unlisted IPs.
 3. In Atlas, open the deployment's **Connect** dialog and copy the application/driver URI, which begins with `mongodb+srv://`.
 4. Replace the URI's username and password placeholders with the database user's credentials and set the database path to `sakhicare`. Percent-encode reserved characters in credentials when they appear inside a URI. Keep Atlas's query options. It will look similar to:
@@ -125,7 +125,7 @@ The seed accounts are for a local demonstration. Do not leave public demo accoun
 
 For responsive layout review, connect the phone and development computer to the same trusted Wi-Fi. Start both development processes, find the computer's private IPv4 address (`ipconfig` on Windows), then open `http://<computer-ip>:5173` on the phone. For example: `http://192.168.1.25:5173`. Allow Vite through the firewall only on a trusted private network if prompted.
 
-This lets you inspect portrait and landscape layouts. Browser location APIs generally require HTTPS outside localhost, so use the HTTPS deployment URL to try nearby search on a phone. The visitor's location is requested only after clicking **Use my location**. Coordinates are sent to the MitraWell API to query OpenStreetMap and are not saved by MitraWell. Public community map data can be incomplete or temporarily unavailable.
+This lets you inspect portrait and landscape layouts. Browser location APIs generally require HTTPS outside localhost, so use the HTTPS deployment URL to try nearby search on a phone. The visitor's location is requested only after clicking **Use my location**. Coordinates are sent to the SakhiCare API to query OpenStreetMap and are not saved by SakhiCare. Public community map data can be incomplete or temporarily unavailable.
 
 ## 7. Deploy from GitHub
 

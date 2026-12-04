@@ -1,13 +1,13 @@
-# MitraWell Full Deployment Guide
+# SakhiCare Full Deployment Guide
 
-This walkthrough takes MitraWell from a GitHub repository to a live app backed by MongoDB Atlas. It covers two hosting layouts:
+This walkthrough takes SakhiCare from a GitHub repository to a live app backed by MongoDB Atlas. It covers two hosting layouts:
 
 1. **Simplest demo:** Render serves the React app, Express API, and Socket.IO from one service; Atlas stores data.
 2. **Split hosting:** Vercel serves the React/Vite frontend; Render serves Express and Socket.IO; Atlas stores data.
 
 For this repository, the split Vercel + Render setup is the recommended portfolio option because it demonstrates separate static frontend and API hosting. Do not deploy the Socket.IO backend as a Vercel static site. The backend should run on a persistent Node web service that supports WebSocket connections.
 
-> MitraWell is an educational project, not a clinical service. Do not use real health data in demos. Remove or rotate seeded demo accounts before making a public deployment available to others.
+> SakhiCare is an educational project, not a clinical service. Do not use real health data in demos. Remove or rotate seeded demo accounts before making a public deployment available to others.
 
 ## 1. How the deployed pieces connect
 
@@ -58,9 +58,9 @@ The backend reads `PORT`, `MONGODB_URI`, `JWT_SECRET`, and optional `GROQ_API_KE
 
 ### 3.1 Create a database deployment
 
-1. Sign in to MongoDB Atlas and create an Atlas project for MitraWell.
+1. Sign in to MongoDB Atlas and create an Atlas project for SakhiCare.
 2. Create a cluster/database deployment. A free development cluster is adequate for a student demo; choose the cloud and region closest to the Render region you plan to use.
-3. Create a **database user** for the app. This is separate from your Atlas website login. Give it read/write access to the MitraWell database rather than Atlas project-owner privileges.
+3. Create a **database user** for the app. This is separate from your Atlas website login. Give it read/write access to the SakhiCare database rather than Atlas project-owner privileges.
 4. Keep the database username and password private. Use a unique password.
 
 ### 3.2 Allow Render to reach Atlas
@@ -131,7 +131,7 @@ In production, the backend now waits up to 10 seconds for MongoDB and fails star
 
 1. Start the Blueprint deploy and watch the build and runtime logs.
 2. Wait for Render's health check to pass.
-3. Open the service root URL; the MitraWell UI should load over HTTPS.
+3. Open the service root URL; the SakhiCare UI should load over HTTPS.
 4. Open `<render-service-url>/api/health`. Expect `ok: true` and `dbMode: "mongodb"`.
 5. Open `<render-service-url>/api/ai-status` to see whether the optional provider key is configured.
 6. Sign in with a demo account, save a journal check-in, open a learning game, and run a movement timer.

@@ -349,7 +349,7 @@ function DualUserPane({ demoEmail, demoGender, titleLabel, badgeClass, channelOr
   );
 }
 
-export default function MessengerView({ state, onOpenAuth, showToast }) {
+export default function MessengerView({ state, onOpenAuth, showToast, showDemo = true }) {
   const [viewMode, setViewMode] = useState("messenger");
   const [chatKind, setChatKind] = useState("channel"); // "channel" | "dm" | "group"
   const [activeChannelId, setActiveChannelId] = useState("room-general");
@@ -596,7 +596,7 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
           ctx.fillRect(0, 0, 320, 180);
           ctx.fillStyle = "#2dd4bf";
           ctx.font = "bold 18px sans-serif";
-            ctx.fillText("MitraWell · peer call", 44, 96);
+            ctx.fillText("SakhiCare · peer call", 44, 96);
         }
         if (typeof canvas.captureStream === "function") {
           return canvas.captureStream(10);
@@ -859,13 +859,13 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
           >
             <MessageSquareHeart size={14} /> Chats {incomingRequests.length > 0 ? `· ${incomingRequests.length} requests` : ""}
           </button>
-          <button
+          {showDemo && <button
             type="button"
             className={`subtab ${viewMode === "split-lab" ? "active" : ""}`}
             onClick={() => setViewMode("split-lab")}
           >
             <Columns2 size={14} /> Interview demo
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -1412,9 +1412,9 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
                       <button type="button" className="btn btn-secondary" onClick={() => respondFriend(activePeer.requestId, "cancel")}>
                         <X size={14} /> Cancel Request
                       </button>
-                      <button type="button" className="btn btn-primary" onClick={() => setViewMode("split-lab")}>
+                      {showDemo && <button type="button" className="btn btn-primary" onClick={() => setViewMode("split-lab")}>
                         <Columns2 size={14} /> Accept Live in 2-User Split Lab
-                      </button>
+                      </button>}
                     </div>
                   </>
                 ) : (
@@ -1428,9 +1428,9 @@ export default function MessengerView({ state, onOpenAuth, showToast }) {
                       <button type="button" className="btn btn-primary" onClick={() => activePeer && sendFriendRequest(activePeer.userId)}>
                         <UserPlus size={15} /> Send Friend Request
                       </button>
-                      <button type="button" className="btn btn-secondary" onClick={() => setViewMode("split-lab")}>
+                      {showDemo && <button type="button" className="btn btn-secondary" onClick={() => setViewMode("split-lab")}>
                         <Columns2 size={14} /> Try 2-User Split Lab
-                      </button>
+                      </button>}
                     </div>
                   </>
                 )}

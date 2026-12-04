@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Activity, BookHeart, Check, ChevronRight, Dumbbell, Headphones, HeartHandshake, Pause, Play, RotateCcw, Volume2, Wind } from "lucide-react";
+import { Activity, BookHeart, Check, ChevronRight, Dumbbell, Headphones, HeartHandshake, Leaf, Pause, Play, RotateCcw, Volume2, Wind } from "lucide-react";
 import { apiRequest } from "../api";
 import { speakText } from "../i18n";
 
@@ -32,7 +32,7 @@ function getMovementSessions(gender) {
   });
 }
 
-function YogaMotionGuide({ stepIndex, isMen }) {
+export function YogaMotionGuide({ stepIndex, isMen }) {
   const arms = [
     "M80 68 L61 43 L49 24 M80 68 L99 43 L111 24",
     "M80 68 L54 75 L45 53 M80 68 L106 75 L115 53",

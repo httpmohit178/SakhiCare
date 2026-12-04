@@ -1,7 +1,7 @@
 {
-  "name": "mitrawell-mern-workspace",
+  "name": "sakhicare-mern-workspace",
   "version": "2.1.0",
-  "description": "MitraWell wellness community built with React, Express, Node.js, MongoDB, and Socket.IO",
+  "description": "SakhiCare wellness community built with React, Express, Node.js, MongoDB, and Socket.IO",
   "engines": {
     "node": ">=18.0.0"
   },

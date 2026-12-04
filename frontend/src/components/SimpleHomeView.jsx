@@ -1,9 +1,11 @@
-import React from "react";
-import { ArrowRight, HeartHandshake, Leaf, MessageCircle, MoveUpRight, Sparkles, Users, Wind } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowRight, Check, HeartHandshake, Leaf, MessageCircle, MoveUpRight, Sparkles, Users, Wind } from "lucide-react";
+import { apiRequest } from "../api";
 
 const HOME_ACTIONS = [
   {
-    id: "messenger",
+    id: "friends",
+    mode: "chats",
     icon: MessageCircle,
     eyebrow: "YOUR PEOPLE",
     title: "Friends on your track",
@@ -12,12 +14,13 @@ const HOME_ACTIONS = [
     style: "people"
   },
   {
-    id: "circles",
+    id: "lounge",
+    mode: "thoughts",
     icon: Users,
     eyebrow: "EVERYONE TOGETHER",
-    title: "Community Lounge",
+    title: "Shared community thoughts",
     detail: "Women and men share ideas, encouragement, and everyday wellness wins.",
-    action: "Join the conversation",
+    action: "Read & share",
     style: "community"
   },
   {
@@ -31,17 +34,39 @@ const HOME_ACTIONS = [
   }
 ];
 
-export default function SimpleHomeView({ state, onNavigate, onOpenAuth }) {
+export default function SimpleHomeView({ state, setState, showToast, onNavigate, onOpenAuth, onOpenCommunity }) {
   const user = state.user;
+  const checkinKey = `sakhi_checkin_date_${user?.userId || "guest"}`;
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
   const trackLabel = user?.gender === "men" ? "Men's wellness" : "Women's wellness";
   const score = state.scoreState || {};
+  const [mood, setMood] = useState("Calm");
+  const [checkinSaved, setCheckinSaved] = useState(() => {
+    try { return localStorage.getItem(checkinKey) === new Date().toISOString().slice(0, 10); } catch { return false; }
+  });
+  const [savingCheckin, setSavingCheckin] = useState(false);
+
+  const saveCheckin = async () => {
+    setSavingCheckin(true);
+    try {
+      const energy = mood === "Energized" ? 5 : mood === "Okay" ? 3 : mood === "Tired" ? 2 : 1;
+      const result = await apiRequest("/api/journal", { method: "POST", body: JSON.stringify({ mood, energy, note: "Daily check-in" }) });
+      setState((current) => ({ ...current, journalEntries: result.journalEntries, scoreState: result.scoreState }));
+      localStorage.setItem(checkinKey, new Date().toISOString().slice(0, 10));
+      setCheckinSaved(true);
+      showToast("Check-in saved. Thanks for checking in with yourself.");
+    } catch (error) {
+      showToast(error.message || "Could not save your check-in.");
+    } finally {
+      setSavingCheckin(false);
+    }
+  };
 
   return (
     <div className="simple-home">
       <section className="simple-home-hero">
         <div className="simple-home-copy">
-          <span className="simple-home-overline"><Leaf size={15} /> MITRAWELL · WELLNESS COMMUNITY</span>
+          <span className="simple-home-overline"><Leaf size={15} /> SAKHICARE · WELLNESS COMMUNITY</span>
           <p className="simple-home-greeting">{user ? `A little space for you, ${firstName}.` : "A community for women and men."}</p>
           <h1>Wellness feels lighter, <span>together.</span></h1>
           <p className="simple-home-subtitle">
@@ -52,7 +77,7 @@ export default function SimpleHomeView({ state, onNavigate, onOpenAuth }) {
           <div className="simple-home-actions">
             {user ? (
               <>
-                <button type="button" className="btn btn-primary" onClick={() => onNavigate("messenger")}><MessageCircle size={16} /> Meet your people</button>
+                <button type="button" className="btn btn-primary" onClick={() => onOpenCommunity("chats")}><MessageCircle size={16} /> Meet your people</button>
                 <button type="button" className="btn btn-secondary" onClick={() => onNavigate("wellness")}><Wind size={16} /> Try a short yoga flow</button>
               </>
             ) : (
@@ -60,14 +85,36 @@ export default function SimpleHomeView({ state, onNavigate, onOpenAuth }) {
             )}
           </div>
         </div>
-        <div className="simple-home-orbit" aria-hidden="true">
-          <div className="simple-orbit-ring simple-orbit-ring-one" />
-          <div className="simple-orbit-ring simple-orbit-ring-two" />
-          <div className="simple-orbit-center"><HeartHandshake size={42} strokeWidth={1.5} /></div>
-          <span className="simple-orbit-chip simple-orbit-chip-one"><Users size={15} /> Together</span>
-          <span className="simple-orbit-chip simple-orbit-chip-two"><Leaf size={15} /> At your pace</span>
+        <div className="simple-home-visual" aria-hidden="true">
+          <div className="home-visual-halo home-visual-halo-one" />
+          <div className="home-visual-halo home-visual-halo-two" />
+          <div className="home-visual-spark home-visual-spark-one">✳</div>
+          <div className="home-visual-spark home-visual-spark-two">✦</div>
+          <div className="home-visual-person">
+            <svg viewBox="0 0 270 270" role="presentation">
+              <ellipse cx="135" cy="226" rx="91" ry="18" className="home-person-shadow" />
+              <path d="M55 225 Q135 195 215 225" className="home-yoga-mat" />
+              <g className="home-person-body">
+                <circle cx="135" cy="70" r="21" className="home-person-head" />
+                <path d="M135 94 Q126 124 135 151" className="home-person-torso" />
+                <path d="M128 107 Q97 86 82 56 M142 107 Q173 86 188 56" className="home-person-limbs home-person-arms" />
+                <path d="M135 151 Q111 177 82 202 Q68 213 52 210 M135 151 Q159 177 188 202 Q202 213 218 210" className="home-person-limbs home-person-legs" />
+                <path d="M69 212 Q52 218 43 211 M201 212 Q218 218 227 211" className="home-person-limbs" />
+              </g>
+            </svg>
+          </div>
+          <div className="home-visual-card home-visual-card-top"><span className="home-visual-card-icon"><Wind size={15} /></span><span><strong>Breathe in</strong><small>Find your moment</small></span><span className="home-card-pulse" /></div>
+          <div className="home-visual-card home-visual-card-bottom"><span className="home-visual-card-icon teal"><HeartHandshake size={15} /></span><span><strong>Here together</strong><small>One kind step at a time</small></span></div>
         </div>
       </section>
+
+      {user && <section className="home-checkin" aria-labelledby="home-checkin-title">
+        <div><span className="home-checkin-mark"><HeartHandshake size={18} /></span><div><h2 id="home-checkin-title">How are you arriving today?</h2><p>A private, one-tap check-in for you.</p></div></div>
+        <div className="home-checkin-options" role="group" aria-label="Choose how you feel">
+          {[ ["Calm", "😌"], ["Energized", "🌤️"], ["Okay", "🙂"], ["Tired", "😴"] ].map(([label, emoji]) => <button key={label} type="button" className={mood === label ? "selected" : ""} aria-pressed={mood === label} disabled={checkinSaved} onClick={() => setMood(label)}><span>{emoji}</span>{label}</button>)}
+        </div>
+        <button type="button" className="btn btn-primary home-checkin-save" disabled={savingCheckin || checkinSaved} onClick={saveCheckin}>{checkinSaved ? <><Check size={15} /> Checked in</> : savingCheckin ? "Saving…" : "Save check-in"}</button>
+      </section>}
 
       {user && <div className="simple-home-status" aria-label="Your wellness progress">
         <span><Sparkles size={15} /> <strong>{score.sakhiPoints || 0}</strong> wellness points</span>
@@ -82,8 +129,8 @@ export default function SimpleHomeView({ state, onNavigate, onOpenAuth }) {
           {user && <span className="simple-data-mode">{state.dbMode === "mongodb" ? "Saved to your account" : "Demo mode"}</span>}
         </div>
         <div className="simple-action-grid">
-          {HOME_ACTIONS.map(({ id, icon: Icon, eyebrow, title, detail, action, style }) => (
-            <button key={id} type="button" className={`simple-action-card ${style}`} onClick={() => onNavigate(id)}>
+          {HOME_ACTIONS.map(({ id, mode, icon: Icon, eyebrow, title, detail, action, style }) => (
+            <button key={id} type="button" className={`simple-action-card ${style}`} onClick={() => (mode ? onOpenCommunity(mode) : onNavigate(id))}>
               <span className="simple-action-icon"><Icon size={21} /></span>
               <span className="simple-action-eyebrow">{eyebrow}</span>
               <strong>{title}</strong>

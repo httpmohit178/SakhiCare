@@ -328,7 +328,7 @@ if (require.main === module) {
   createExpressApp({ mongoUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/sakhicare" })
     .then(({ server, repo }) => {
       server.listen(port, () => {
-        console.log(`MitraWell + Socket.IO server running at http://localhost:${port} (DB mode: ${repo.mode})`);
+        console.log(`SakhiCare + Socket.IO server running at http://localhost:${port} (DB mode: ${repo.mode})`);
       });
     })
     .catch((err) => {
