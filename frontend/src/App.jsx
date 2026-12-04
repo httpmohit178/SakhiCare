@@ -215,7 +215,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("sakhi_theme", theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111321" : "#f5f6fb");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111815" : "#f5f6f2");
   }, [theme]);
 
   useEffect(() => {
@@ -344,7 +344,7 @@ export default function App() {
       )}
 
       {/* Clean Sticky Frosted Top Navigation */}
-      <header className="top-shell-header">
+      <header className="top-shell-header" ref={navRef}>
         <div className="top-shell-row">
           <button className="brand" type="button" onClick={() => goTab("home")}>
             <span className="brand-mark" aria-hidden="true">
@@ -398,7 +398,7 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="top-shell-nav" aria-label="Primary sections" ref={navRef}>
+        <nav className="top-shell-nav" aria-label="Primary sections">
           {primaryNavTabs.map(([id, Icon, label]) => (
             <button
               key={id}
@@ -446,6 +446,7 @@ export default function App() {
                 setState={setState}
                 showToast={showToast}
                 onNavigate={(tab) => goTab(tab)}
+                onNavigateSupport={navigateSupport}
                 onOpenCommunity={(view) => { setCommunityView(view); goTab("circles"); }}
                 onOpenAuth={() => setAuthOpen(true)}
               />
@@ -530,6 +531,14 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <nav className="mobile-bottom-nav" aria-label="Mobile sections">
+        {[["home", Home, "Home"], ["circles", Users, "Community"], ["wellness", HeartPulse, "Move"], ["support", Building2, "Nearby"]].map(([id, Icon, label]) => <button type="button" key={id} className={activeTab === id ? "active" : ""} aria-current={activeTab === id ? "page" : undefined} onClick={() => { if (id === "circles") setCommunityView("thoughts"); if (id === "support") navigateSupport("clinics"); else goTab(id); }}><Icon size={18} /><span>{label}</span></button>)}
+        <div className="mobile-more-wrap">
+          <button type="button" className={moreNavTabs.some(([id]) => activeTab === id) ? "active" : ""} aria-expanded={moreNavOpen} aria-haspopup="menu" onClick={() => setMoreNavOpen((open) => !open)}><MoreHorizontal size={18} /><span>More</span></button>
+          {moreNavOpen && <div className="mobile-more-menu" role="menu">{moreNavTabs.map(([id, Icon, label]) => <button type="button" role="menuitem" key={id} className={activeTab === id ? "active" : ""} onClick={() => goTab(id)}><Icon size={16} /><span>{label}</span></button>)}<div /><button type="button" role="menuitem" onClick={() => { setMoreNavOpen(false); setStyleOpen(true); }}><Palette size={16} /><span>Display settings</span></button></div>}
+        </div>
+      </nav>
 
       {cmdOpen && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="Quick Search">

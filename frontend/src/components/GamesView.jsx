@@ -1,566 +1,153 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Award, Disc3, Gamepad2, Grid2X2, Utensils, Zap } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Award, Check, CheckCircle2, Heart, Lightbulb, RotateCcw, Sparkles, Users, Wind } from "lucide-react";
 import { apiRequest } from "../api";
 
-const THALI_TARGETS = {
-  everyday: { label: "Everyday Energy", iron: 10, calcium: 8, protein: 8, vitC: 6 },
-  teen: { label: "Growing Teen", iron: 12, calcium: 11, protein: 9, vitC: 7 },
-  pregnant: { label: "Pregnant Mother", iron: 14, calcium: 12, protein: 11, vitC: 8 },
-  mens: { label: "Men's Heart & Vitality", iron: 9, calcium: 9, protein: 13, vitC: 6 }
-};
+const ACTIVITIES = [
+  { id: "quiz", icon: Lightbulb, title: "Quick knowledge", detail: "A short, clear health fact check.", time: "2 min", tone: "lavender" },
+  { id: "match", icon: Sparkles, title: "Find the pairs", detail: "A calm memory game with wellness ideas.", time: "3 min", tone: "mint" },
+  { id: "kindness", icon: Heart, title: "Choose kind words", detail: "Practice a supportive response.", time: "2 min", tone: "peach" }
+];
 
-function buildShuffledDeck(pairs) {
-  const deck = [];
-  pairs.forEach((p) => {
-    deck.push({ uid: `${p.id}-L`, pairId: p.id, label: p.left });
-    deck.push({ uid: `${p.id}-R`, pairId: p.id, label: p.right });
-  });
-  for (let i = deck.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
+const PAIRS = [
+  ["A slow exhale", "A gentle breathing cue"],
+  ["A glass of water", "A small everyday reset"],
+  ["Ask before advising", "A respectful way to listen"],
+  ["Take a comfortable stretch", "Move within your limits"],
+  ["Write one small win", "A moment to reflect"],
+  ["Reach out to a friend", "Connection when you want it"]
+];
+
+const KINDNESS_ROUNDS = [
+  { situation: "A friend says, “Today has felt like a lot.”", options: ["That sounds heavy. Want me to listen?", "You should stop thinking about it."], best: 0, why: "Listening first gives your friend room to decide what would help." },
+  { situation: "Someone shares a small win they are proud of.", options: ["That took effort. I’m glad you shared it.", "That is not a big deal."], best: 0, why: "Noticing the effort is a simple way to show care." },
+  { situation: "A friend is quiet in the group today.", options: ["No pressure to talk. I’m here if you want.", "Tell us what is wrong right now."], best: 0, why: "A gentle invitation respects their choice and their privacy." }
+];
+
+function shuffledPairs() {
+  const deck = PAIRS.flatMap(([left, right], index) => [
+    { id: `${index}-a`, pair: index, text: left },
+    { id: `${index}-b`, pair: index, text: right }
+  ]);
+  for (let index = deck.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [deck[index], deck[other]] = [deck[other], deck[index]];
   }
   return deck;
 }
 
+function ActivityCard({ activity, onClick }) {
+  const Icon = activity.icon;
+  return <button type="button" className={`games-activity-card ${activity.tone}`} onClick={onClick}>
+    <span className="games-activity-icon"><Icon size={20} /></span>
+    <span className="games-activity-time">{activity.time}</span>
+    <strong>{activity.title}</strong><small>{activity.detail}</small>
+    <span className="games-card-link">Play activity <ArrowRight size={14} /></span>
+  </button>;
+}
+
 export default function GamesView({ state, setState, showToast }) {
-  const { games, scoreState } = state;
-  const [activeGame, setActiveGame] = useState("myth");
-
-  // Myth Quiz state
-  const mythDeck = games.mythQuiz || [];
-  const [mythIndex, setMythIndex] = useState(0);
-  const [mythScore, setMythScore] = useState(0);
-  const [mythFeedback, setMythFeedback] = useState(null);
-  const [mythFinished, setMythFinished] = useState(false);
-
-  // Thali Builder state
-  const [thaliProfile, setThaliProfile] = useState(state.user?.gender === "men" ? "mens" : "pregnant");
-  const [selectedFoodIds, setSelectedFoodIds] = useState([]);
-
-  useEffect(() => {
-    if (state.user?.gender === "men") setThaliProfile("mens");
-    else if (state.user?.gender === "women") setThaliProfile("pregnant");
-  }, [state.user?.gender]);
-
-  // Memory Match state
-  const [memoryDeck, setMemoryDeck] = useState(() => buildShuffledDeck(games.memoryPairs || []));
+  const [active, setActive] = useState(null);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizAnswer, setQuizAnswer] = useState(null);
+  const [quizDone, setQuizDone] = useState(false);
+  const [cards, setCards] = useState(shuffledPairs);
   const [flipped, setFlipped] = useState([]);
-  const [matchedIds, setMatchedIds] = useState([]);
+  const [matched, setMatched] = useState([]);
   const [moves, setMoves] = useState(0);
-  const [locked, setLocked] = useState(false);
+  const [matchDone, setMatchDone] = useState(false);
+  const [round, setRound] = useState(0);
+  const [kindAnswer, setKindAnswer] = useState(null);
+  const [kindDone, setKindDone] = useState(false);
+  const [kindScore, setKindScore] = useState(0);
 
-  // Spin & Learn Wheel state
-  const spinSegments = games.spinChallenges || [];
-  const [wheelAngle, setWheelAngle] = useState(0);
-  const [spinning, setSpinning] = useState(false);
-  const [spunChallenge, setSpunChallenge] = useState(null);
-  const [spinAnswerIdx, setSpinAnswerIdx] = useState(null);
-
-  const handleSpinWheel = () => {
-    if (spinning || spinSegments.length === 0) return;
-    const chosenIdx = Math.floor(Math.random() * spinSegments.length);
-    const sliceDeg = 360 / spinSegments.length;
-    const targetRot = wheelAngle + 1080 + (360 - (chosenIdx * sliceDeg + sliceDeg / 2));
-    setSpinning(true);
-    setSpunChallenge(null);
-    setSpinAnswerIdx(null);
-    setWheelAngle(targetRot);
-    setTimeout(() => {
-      setSpinning(false);
-      setSpunChallenge(spinSegments[chosenIdx]);
-    }, 2250);
-  };
-
-  const saveScore = async (payload, toastMsg) => {
+  const quiz = useMemo(() => {
+    const questions = state.games?.mythQuiz || [];
+    return questions.length ? questions.slice(0, 6) : [];
+  }, [state.games?.mythQuiz]);
+  const currentQuestion = quiz[quizIndex];
+  const award = async (game, points, extra = {}) => {
     try {
-      const data = await apiRequest("/api/games/score", {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      setState((prev) => ({ ...prev, scoreState: data.scoreState }));
-      if (toastMsg) showToast(toastMsg);
-    } catch (err) {
-      showToast(err.message);
-    }
+      const data = await apiRequest("/api/games/score", { method: "POST", body: JSON.stringify({ game, pointsEarned: points, ...extra }) });
+      setState((previous) => ({ ...previous, scoreState: data.scoreState }));
+      showToast(`Nice work! +${points} wellness points`);
+    } catch (error) { showToast(error.message || "Could not save your points."); }
   };
 
-  // Thali math
-  const target = THALI_TARGETS[thaliProfile];
-  const foods = games.thaliFoods || [];
-  const totals = useMemo(() => {
-    const picked = foods.filter((f) => selectedFoodIds.includes(f.id));
-    return picked.reduce(
-      (acc, f) => ({
-        iron: acc.iron + f.iron,
-        calcium: acc.calcium + f.calcium,
-        protein: acc.protein + f.protein,
-        vitC: acc.vitC + f.vitC
-      }),
-      { iron: 0, calcium: 0, protein: 0, vitC: 0 }
-    );
-  }, [foods, selectedFoodIds]);
+  const answerQuiz = (answer) => {
+    if (quizAnswer !== null || !currentQuestion) return;
+    setQuizAnswer(answer);
+    if (answer === currentQuestion.isFact) setQuizScore((score) => score + 1);
+  };
+  const nextQuiz = () => {
+    if (quizIndex + 1 >= quiz.length) {
+      const finalScore = quizScore + (quizAnswer === currentQuestion.isFact ? 1 : 0);
+      setQuizDone(true);
+      award("myth", finalScore * 10, { score: finalScore });
+      return;
+    }
+    setQuizIndex((index) => index + 1); setQuizAnswer(null);
+  };
+  const restartQuiz = () => { setQuizIndex(0); setQuizScore(0); setQuizAnswer(null); setQuizDone(false); };
 
-  const hasTeaPenalty = selectedFoodIds.includes("f-tea");
-  const thaliBalanced =
-    !hasTeaPenalty &&
-    totals.iron >= target.iron &&
-    totals.calcium >= target.calcium &&
-    totals.protein >= target.protein &&
-    totals.vitC >= target.vitC;
-
-  const pct = (val, goal) => Math.max(0, Math.min(100, Math.round((val / goal) * 100)));
-
-  const currentCard = mythDeck[mythIndex];
-
-  const handleFlip = (idx) => {
-    if (locked) return;
-    const card = memoryDeck[idx];
-    if (matchedIds.includes(card.pairId) || flipped.includes(idx)) return;
-
-    const nextFlipped = [...flipped, idx];
-    setFlipped(nextFlipped);
-
-    if (nextFlipped.length === 2) {
-      const nextMoves = moves + 1;
-      setMoves(nextMoves);
-      const first = memoryDeck[nextFlipped[0]];
-      const second = memoryDeck[nextFlipped[1]];
-      if (first.pairId === second.pairId) {
-        const nextMatched = [...matchedIds, first.pairId];
-        setMatchedIds(nextMatched);
-        setFlipped([]);
-        if (nextMatched.length === (games.memoryPairs || []).length) {
-          saveScore(
-            { game: "memory", moves: nextMoves, pointsEarned: 30 },
-            `All pairs matched in ${nextMoves} moves! +30 pts`
-          );
-        }
-      } else {
-        setLocked(true);
-        setTimeout(() => {
-          setFlipped([]);
-          setLocked(false);
-        }, 700);
-      }
+  const flipCard = (card) => {
+    if (flipped.length === 2 || flipped.includes(card.id) || matched.includes(card.pair)) return;
+    const next = [...flipped, card.id]; setFlipped(next);
+    if (next.length !== 2) return;
+    setMoves((value) => value + 1);
+    const first = cards.find((item) => item.id === next[0]);
+    if (first.pair === card.pair) {
+      const nextMatched = [...matched, card.pair]; setMatched(nextMatched); setFlipped([]);
+      if (nextMatched.length === PAIRS.length) { setMatchDone(true); award("memory", 30, { moves: moves + 1 }); }
+    } else {
+      window.setTimeout(() => setFlipped([]), 850);
     }
   };
+  const restartMatch = () => { setCards(shuffledPairs()); setFlipped([]); setMatched([]); setMoves(0); setMatchDone(false); };
 
-  return (
-    <div className="game-arcade">
-      <div className="section-header">
-        <div>
-          <h2 style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-            <Gamepad2 size={21} color="var(--plum)" /> Play &amp; Learn — Interactive Health Arcade
-          </h2>
-          <p className="muted">Bust myths, build balanced family thalis, and unlock Wellness Badges.</p>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-          {scoreState.badges.map((b) => (
-            <span key={b} className="badge badge-gold">
-              <Award size={12} /> {b}
-            </span>
-          ))}
-        </div>
-      </div>
+  const chooseKind = (choice) => {
+    if (kindAnswer !== null) return;
+    setKindAnswer(choice);
+    if (choice === KINDNESS_ROUNDS[round].best) setKindScore((value) => value + 1);
+  };
+  const nextKind = () => {
+    const last = round === KINDNESS_ROUNDS.length - 1;
+    if (last) {
+      const finalScore = kindScore + (kindAnswer === KINDNESS_ROUNDS[round].best ? 1 : 0);
+      setKindDone(true); award("kindness", 10 + finalScore * 5); return;
+    }
+    setRound((value) => value + 1); setKindAnswer(null);
+  };
+  const restartKindness = () => { setRound(0); setKindAnswer(null); setKindDone(false); setKindScore(0); };
+  const closeActivity = () => setActive(null);
 
-      <div className="subtab-bar">
-        <button type="button" className={`subtab ${activeGame === "myth" ? "active" : ""}`} onClick={() => setActiveGame("myth")}>
-          <Zap size={14} /> Myth vs. Fact Quiz
-        </button>
-        <button type="button" className={`subtab ${activeGame === "thali" ? "active" : ""}`} onClick={() => setActiveGame("thali")}>
-          <Utensils size={14} /> Nutrition Thali Builder
-        </button>
-        <button type="button" className={`subtab ${activeGame === "memory" ? "active" : ""}`} onClick={() => setActiveGame("memory")}>
-          <Grid2X2 size={14} /> Wellness Memory Match
-        </button>
-        <button type="button" className={`subtab ${activeGame === "spin" ? "active" : ""}`} onClick={() => setActiveGame("spin")}>
-          <Disc3 size={14} /> Daily Spin &amp; Learn
-        </button>
-      </div>
+  return <main className="games-page">
+    {active ? <>
+      <button type="button" className="games-back" onClick={closeActivity}><ArrowLeft size={16} /> All activities</button>
+      {active === "quiz" && <section className="games-play-panel" aria-live="polite">
+        <div className="games-play-top"><span className="games-kicker"><Lightbulb size={15} /> QUICK KNOWLEDGE</span><span className="games-count">{quizDone ? "Complete" : `${quizIndex + 1} of ${quiz.length}`}</span></div>
+        {quizDone ? <div className="games-result"><span className="games-result-icon"><Award size={28} /></span><h1>Good learning moment.</h1><p>You got <strong>{quizScore} of {quiz.length}</strong> right. The explanation is the useful part—take what helps and ask a health professional about personal care decisions.</p><button className="btn btn-primary" onClick={restartQuiz}><RotateCcw size={15} /> Play again</button></div>
+          : currentQuestion ? <><div className="games-progress"><span style={{ width: `${((quizIndex + 1) / quiz.length) * 100}%` }} /></div><span className="games-category">{currentQuestion.category}</span><h1 className="games-question">{currentQuestion.statement}</h1><div className="games-answer-grid">{[true, false].map((value) => <button key={String(value)} type="button" disabled={quizAnswer !== null} className={`games-answer ${quizAnswer === value ? "chosen" : ""}`} onClick={() => answerQuiz(value)}>{value ? "Fact" : "Myth"}<span>{value ? "This is accurate" : "This is a common misconception"}</span></button>)}</div>{quizAnswer !== null && <div className={`games-explanation ${quizAnswer === currentQuestion.isFact ? "correct" : "try-again"}`}><strong>{quizAnswer === currentQuestion.isFact ? "You got it." : "Here is the helpful context."}</strong><p>{currentQuestion.explanation}</p><button type="button" className="btn btn-primary" onClick={nextQuiz}>{quizIndex === quiz.length - 1 ? "See my result" : "Next question"}<ArrowRight size={15} /></button></div>}</>
+          : <div className="games-result"><h1>Quiz is unavailable</h1><p>Question data has not loaded yet. Try again when the server is connected.</p></div>}
+      </section>}
 
-      {activeGame === "myth" &&
-        (mythFinished ? (
-          <div className="card game-complete" style={{ textAlign: "center", padding: "2rem" }}>
-            <div className="game-trophy" aria-hidden="true">🏆</div>
-            <h3>Challenge Complete!</h3>
-            <p style={{ fontSize: "1.1rem" }}>
-              You scored <strong>{mythScore} / {mythDeck.length}</strong>
-            </p>
-            <p className="muted">
-              Best score: {scoreState.mythBestScore || mythScore} / {mythDeck.length}
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setMythIndex(0);
-                setMythScore(0);
-                setMythFeedback(null);
-                setMythFinished(false);
-              }}
-            >
-              Play Again
-            </button>
-          </div>
-        ) : (
-          currentCard && (
-            <div className="card">
-              <div className="post-meta">
-                <span className="badge badge-plum">{currentCard.category}</span>
-                <span className="badge badge-gold">
-                  Card {mythIndex + 1} of {mythDeck.length} · Score: {mythScore}
-                </span>
-              </div>
-              <h3 style={{ fontSize: "1.2rem", margin: "0.75rem 0 1rem" }}>"{currentCard.statement}"</h3>
+      {active === "match" && <section className="games-play-panel games-match-panel">
+        <div className="games-play-top"><span className="games-kicker"><Sparkles size={15} /> FIND THE PAIRS</span><span className="games-count">{matched.length} / {PAIRS.length} pairs · {moves} moves</span></div>
+        <h1 className="games-question">Turn over two cards. Match the idea with its gentle reminder.</h1>
+        <div className="games-memory-grid">{cards.map((card) => { const shown = flipped.includes(card.id) || matched.includes(card.pair); return <button type="button" key={card.id} className={`games-memory-card ${shown ? "revealed" : ""} ${matched.includes(card.pair) ? "matched" : ""}`} aria-label={shown ? card.text : "Hidden wellness card"} onClick={() => flipCard(card)} disabled={shown || matchDone}>{shown ? <><CheckCircle2 size={17} /><span>{card.text}</span></> : <Sparkles size={22} />}</button>; })}</div>
+        {matchDone ? <div className="games-inline-result"><CheckCircle2 size={18} /><span>All pairs found in {moves} moves. Your points are saved.</span><button type="button" className="btn btn-secondary btn-sm" onClick={restartMatch}>Play again</button></div> : <p className="games-helper"><Wind size={14} /> Take your time. This one has no countdown.</p>}
+      </section>}
 
-              {!mythFeedback ? (
-                <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="btn btn-sage"
-                    onClick={() => {
-                      const correct = currentCard.isFact === true;
-                      if (correct) setMythScore((s) => s + 1);
-                      setMythFeedback({ correct });
-                    }}
-                  >
-                    ✅ FACT (True)
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-coral"
-                    onClick={() => {
-                      const correct = currentCard.isFact === false;
-                      if (correct) setMythScore((s) => s + 1);
-                      setMythFeedback({ correct });
-                    }}
-                  >
-                    🚫 MYTH (False)
-                  </button>
-                </div>
-              ) : (
-                <div
-                  className={`card-soft game-feedback ${mythFeedback.correct ? "correct" : "try-again"}`}
-                  style={{
-                    borderColor: mythFeedback.correct ? "var(--sage)" : "var(--coral)",
-                    background: mythFeedback.correct ? "var(--sage-soft)" : "var(--coral-soft)"
-                  }}
-                >
-                  <strong>{mythFeedback.correct ? "🎉 Correct!" : "💡 Good Try!"}</strong>
-                  <p style={{ margin: "0.4rem 0 0.75rem" }}>{currentCard.explanation}</p>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => {
-                      setMythFeedback(null);
-                      if (mythIndex + 1 < mythDeck.length) {
-                        setMythIndex((i) => i + 1);
-                      } else {
-                        setMythFinished(true);
-                        const earned = mythScore * 10;
-                        saveScore(
-                          { game: "myth", score: mythScore, pointsEarned: earned },
-                          `Earned +${earned} Sakhi Points!`
-                        );
-                      }
-                    }}
-                  >
-                    {mythIndex + 1 < mythDeck.length ? "Next Card →" : "Finish & Save Points"}
-                  </button>
-                </div>
-              )}
-            </div>
-          )
-        ))}
-
-      {activeGame === "thali" && (
-        <div className="grid-2" style={{ alignItems: "start" }}>
-          <div className="card">
-            <div className="banner-img-wrap" style={{ marginBottom: "0.9rem", aspectRatio: "16 / 8" }}>
-              <img src="/images/healthy-thali.jpg" alt="Balanced healthy Indian Thali plate" />
-            </div>
-            <div className="section-header">
-              <h3>🍽️ Build a Balanced Family Thali</h3>
-              <select
-                className="input"
-                style={{ width: "auto" }}
-                value={thaliProfile}
-                onChange={(e) => setThaliProfile(e.target.value)}
-              >
-                <option value="pregnant">Pregnant Mother</option>
-                <option value="mens">Men's Heart &amp; Vitality</option>
-                <option value="teen">Growing Teen</option>
-                <option value="everyday">Everyday Energy</option>
-              </select>
-            </div>
-            <p className="muted">
-              Tap everyday foods to add up to 5 items to your plate and meet all nutrient goals for <strong>{target.label}</strong>.
-            </p>
-            <div className="food-grid">
-              {foods.map((f) => {
-                const isSel = selectedFoodIds.includes(f.id);
-                const isWarn = f.iron < 0;
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={`food-tile ${isSel ? "selected" : ""} ${isWarn ? "warning" : ""}`}
-                    onClick={() => {
-                      if (isSel) {
-                        setSelectedFoodIds((ids) => ids.filter((x) => x !== f.id));
-                      } else if (selectedFoodIds.length >= 5) {
-                        showToast("Maximum 5 items on a plate—tap an item to swap it out!");
-                      } else {
-                        setSelectedFoodIds((ids) => [...ids, f.id]);
-                      }
-                    }}
-                  >
-                    <div style={{ fontSize: "1.35rem" }}>{f.icon}</div>
-                    <strong>{f.name}</strong>
-                    <div className="muted" style={{ fontSize: "0.8rem" }}>
-                      {f.note}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="card">
-            <h3>📊 Plate Nutrition Meter ({selectedFoodIds.length}/5 items)</h3>
-
-            {hasTeaPenalty && (
-              <div className="card-soft" style={{ background: "var(--danger-soft)", borderColor: "#fecdca", marginBottom: "0.8rem" }}>
-                <strong style={{ color: "var(--danger)" }}>⚠️ Iron Blocker Alert!</strong>
-                <div style={{ fontSize: "0.86rem" }}>
-                  Drinking strong tea right with meals reduces iron absorption. Swap tea for lemon/amla or have tea 1 hour later!
-                </div>
-              </div>
-            )}
-
-            <div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.88rem" }}>
-                <span>🥬 Iron</span>
-                <strong>
-                  {totals.iron} / {target.iron}
-                </strong>
-              </div>
-              <div className="progress-bar-wrap">
-                <div className="progress-bar-fill iron" style={{ width: `${pct(totals.iron, target.iron)}%` }} />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.88rem" }}>
-                <span>🦴 Calcium</span>
-                <strong>
-                  {totals.calcium} / {target.calcium}
-                </strong>
-              </div>
-              <div className="progress-bar-wrap">
-                <div className="progress-bar-fill" style={{ width: `${pct(totals.calcium, target.calcium)}%` }} />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.88rem" }}>
-                <span>🫘 Protein</span>
-                <strong>
-                  {totals.protein} / {target.protein}
-                </strong>
-              </div>
-              <div className="progress-bar-wrap">
-                <div className="progress-bar-fill" style={{ width: `${pct(totals.protein, target.protein)}%` }} />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.88rem" }}>
-                <span>🍋 Vitamin C (Iron Booster)</span>
-                <strong>
-                  {totals.vitC} / {target.vitC}
-                </strong>
-              </div>
-              <div className="progress-bar-wrap">
-                <div className="progress-bar-fill" style={{ width: `${pct(totals.vitC, target.vitC)}%` }} />
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", marginTop: "0.85rem" }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  if (hasTeaPenalty) {
-                    showToast("Remove milk tea with meals so iron absorbs properly!");
-                    return;
-                  }
-                  if (!thaliBalanced) {
-                    showToast("Almost there! Reach 100% on Iron, Calcium, Protein & Vitamin C.");
-                    return;
-                  }
-                  saveScore({ game: "thali", pointsEarned: 35 }, "Balanced Sakhi Thali served! +35 pts & Iron Champion badge!");
-                }}
-              >
-                {thaliBalanced ? "🎉 Serve Balanced Thali (+35 pts)" : "Check My Thali"}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setSelectedFoodIds([])}>
-                Clear Plate
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeGame === "memory" && (
-        <div className="card">
-          <div className="section-header">
-            <div>
-              <h3>🃏 Wellness Habit Memory Match</h3>
-              <p className="muted">
-                Flip two cards to match each healthy habit with why it helps! Moves: <strong>{moves}</strong>
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setMemoryDeck(buildShuffledDeck(games.memoryPairs || []));
-                setFlipped([]);
-                setMatchedIds([]);
-                setMoves(0);
-                setLocked(false);
-              }}
-            >
-              Shuffle New Game
-            </button>
-          </div>
-
-          {matchedIds.length === (games.memoryPairs || []).length && (
-              <div className="card-soft game-complete" style={{ background: "var(--sage-soft)", borderColor: "var(--sage)", marginBottom: "1rem", textAlign: "center" }}>
-              <strong>🌟 Wonderful! Matched all pairs in {moves} moves!</strong>
-            </div>
-          )}
-
-          <div className="memory-grid">
-            {memoryDeck.map((card, idx) => {
-              const isMatched = matchedIds.includes(card.pairId);
-              const isFlipped = isMatched || flipped.includes(idx);
-              return (
-                <button
-                  key={card.uid}
-                  type="button"
-                  className={`memory-card ${isMatched ? "matched" : isFlipped ? "flipped" : ""}`}
-                  onClick={() => handleFlip(idx)}
-                >
-                  <span>{isFlipped ? card.label : "🌸 Sakhi"}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {activeGame === "spin" && (
-        <div className="grid-2" style={{ alignItems: "center" }}>
-          <div className="card" style={{ textAlign: "center" }}>
-            <h3>🎡 Sakhi Daily Spin &amp; Learn</h3>
-            <p className="muted">Spin the wheel for a quick real-life wellness challenge and unlock the Wellness Explorer badge!</p>
-
-            <div className="wheel-wrap">
-              <div className="wheel-pointer">🔻</div>
-              <svg
-                viewBox="0 0 200 200"
-                className={`wheel-svg ${spinning ? "spinning" : ""}`}
-                style={{ transform: `rotate(${wheelAngle}deg)` }}
-              >
-                {spinSegments.map((seg, idx) => {
-                  const n = spinSegments.length || 6;
-                  const a1 = ((idx * 360) / n - 90) * (Math.PI / 180);
-                  const a2 = (((idx + 1) * 360) / n - 90) * (Math.PI / 180);
-                  const x1 = 100 + 92 * Math.cos(a1);
-                  const y1 = 100 + 92 * Math.sin(a1);
-                  const x2 = 100 + 92 * Math.cos(a2);
-                  const y2 = 100 + 92 * Math.sin(a2);
-                  const mid = (a1 + a2) / 2;
-                  const tx = 100 + 58 * Math.cos(mid);
-                  const ty = 100 + 58 * Math.sin(mid);
-                  return (
-                    <g key={seg.id}>
-                      <path
-                        d={`M 100 100 L ${x1} ${y1} A 92 92 0 0 1 ${x2} ${y2} Z`}
-                        fill={seg.color}
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                      />
-                      <text
-                        x={tx}
-                        y={ty}
-                        fill="#ffffff"
-                        fontSize="8.5"
-                        fontWeight="700"
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        {seg.label}
-                      </text>
-                    </g>
-                  );
-                })}
-                <circle cx="100" cy="100" r="18" fill="#ffffff" stroke="#6b214f" strokeWidth="3" />
-              </svg>
-            </div>
-
-            <button type="button" className="btn btn-primary" disabled={spinning} onClick={handleSpinWheel}>
-              {spinning ? "Spinning..." : "🎯 Spin the Wheel!"}
-            </button>
-          </div>
-
-          <div className="card">
-            {!spunChallenge ? (
-              <div className="muted" style={{ padding: "1.5rem 0", textAlign: "center" }}>
-                Spin the wheel on the left to draw your health challenge!
-              </div>
-            ) : (
-              <div>
-                <span className="badge badge-plum">{spunChallenge.label}</span>
-                <h3 style={{ marginTop: "0.55rem" }}>{spunChallenge.question}</h3>
-                <div style={{ display: "grid", gap: "0.6rem", marginTop: "0.85rem" }}>
-                  {spunChallenge.options.map((opt, idx) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      disabled={spinAnswerIdx !== null}
-                      className={`btn ${
-                        spinAnswerIdx === null
-                          ? "btn-secondary"
-                          : idx === spunChallenge.correctIndex
-                          ? "btn-sage"
-                          : spinAnswerIdx === idx
-                          ? "btn-coral"
-                          : "btn-secondary"
-                      }`}
-                      style={{ justifyContent: "flex-start", textAlign: "left" }}
-                      onClick={() => {
-                        setSpinAnswerIdx(idx);
-                        if (idx === spunChallenge.correctIndex) {
-                          saveScore(
-                            { game: "spin", pointsEarned: 25 },
-                            "Right answer! +25 pts & Wellness Explorer badge!"
-                          );
-                        } else {
-                          showToast("Check the tip below to learn the right answer!");
-                        }
-                      }}
-                    >
-                      {opt}
-                    </button>
-                  ))}
-                </div>
-                {spinAnswerIdx !== null && (
-                  <div className={`card-soft game-feedback ${spinAnswerIdx === spunChallenge.correctIndex ? "correct" : "try-again"}`} style={{ marginTop: "0.9rem" }}>
-                    <strong>💡 Why this matters:</strong> {spunChallenge.tip}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+      {active === "kindness" && <section className="games-play-panel" aria-live="polite">
+        <div className="games-play-top"><span className="games-kicker"><Heart size={15} /> CHOOSE KIND WORDS</span><span className="games-count">{kindDone ? "Complete" : `${round + 1} of ${KINDNESS_ROUNDS.length}`}</span></div>
+        {kindDone ? <div className="games-result"><span className="games-result-icon"><Heart size={27} /></span><h1>Small words can make space.</h1><p>You chose {kindScore} supportive responses. The activity is about listening and respect, not finding a perfect answer.</p><button type="button" className="btn btn-primary" onClick={restartKindness}><RotateCcw size={15} /> Try again</button></div>
+          : <><div className="games-progress"><span style={{ width: `${((round + 1) / KINDNESS_ROUNDS.length) * 100}%` }} /></div><div className="games-scenario-icon"><Users size={23} /></div><h1 className="games-question">{KINDNESS_ROUNDS[round].situation}</h1><div className="games-kind-options">{KINDNESS_ROUNDS[round].options.map((option, index) => <button type="button" key={option} disabled={kindAnswer !== null} className={kindAnswer === index ? (index === KINDNESS_ROUNDS[round].best ? "good" : "gentle") : ""} onClick={() => chooseKind(index)}>{option}<ArrowRight size={15} /></button>)}</div>{kindAnswer !== null && <div className="games-explanation correct"><strong>A gentle thought</strong><p>{KINDNESS_ROUNDS[round].why}</p><button type="button" className="btn btn-primary" onClick={nextKind}>{round === KINDNESS_ROUNDS.length - 1 ? "Finish" : "Next situation"}<ArrowRight size={15} /></button></div>}</>}
+      </section>}
+    </> : <>
+      <header className="games-welcome"><div><span className="games-kicker"><Sparkles size={15} /> SAKHICARE · SMALL, USEFUL ACTIVITIES</span><h1>A little play.<br /><span>A little more confidence.</span></h1><p>Short activities to learn, remember, and practice showing up for one another. No leaderboard, no pressure.</p></div><div className="games-welcome-art" aria-hidden="true"><div className="games-art-ring" /><div className="games-art-core"><Heart size={36} /></div><span className="games-art-star star-one">✦</span><span className="games-art-star star-two">✳</span></div></header>
+      <section className="games-score-strip"><span className="games-score-icon"><Award size={18} /></span><span><strong>{state.scoreState?.sakhiPoints || 0} points</strong><small>Earned by finishing activities</small></span><span className="games-score-divider" /><span><strong>{state.scoreState?.badges?.length || 0} badges</strong><small>Your learning milestones</small></span></section>
+      <section className="games-activity-section"><div className="games-section-heading"><div><span className="games-kicker">PICK ONE</span><h2>What sounds good?</h2></div><span>Each takes a few minutes</span></div><div className="games-activity-grid">{ACTIVITIES.map((activity) => <ActivityCard key={activity.id} activity={activity} onClick={() => setActive(activity.id)} />)}</div></section>
+      <p className="games-footnote"><Wind size={14} /> Wellness learning only. These activities do not replace professional health advice.</p>
+    </>}
+  </main>;
 }
